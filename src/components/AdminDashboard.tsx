@@ -1376,7 +1376,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                         contact: { ...prev.contact, phone: e.target.value },
                       }))
                     }
-                    placeholder="03-521-8888"
+                    placeholder="03-5250905"
                     className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
                   />
                 </div>

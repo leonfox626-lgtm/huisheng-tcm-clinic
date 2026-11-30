@@ -440,23 +440,22 @@ export default function ScheduleSection({
                   const sched = scheduleByDate.get(cell.date);
                   const isToday = cell.date === todayStr;
                   const isSelected = cell.date === selectedDate;
-                  const activeSlots = sched
-                    ? SESSION_TIMES.map((s) => ({
-                        key: s.key,
-                        shortLabel: s.label.slice(0, 1),
-                        docId: sched.slots[s.key],
-                      })).filter((x) => x.docId !== null)
-                    : [];
+                  const hasAnySlot = Boolean(
+                    sched &&
+                      (sched.slots.morning ||
+                        sched.slots.afternoon ||
+                        sched.slots.evening),
+                  );
 
                   return (
                     <button
                       key={cell.date}
                       type="button"
                       onClick={() => setSelectedDate(cell.date)}
-                      className={`relative flex min-h-[76px] flex-col items-start justify-between rounded-2xl border p-1 text-left transition sm:min-h-[92px] sm:p-1.5 ${
+                      className={`relative flex flex-col items-start rounded-2xl border p-1 text-left transition sm:p-1.5 ${
                         !cell.inMonth
                           ? "border-transparent bg-[#FAF8F4]/60 text-[#B7B2A8]"
-                          : activeSlots.length > 0
+                          : hasAnySlot
                             ? "border-[#DFD6C7] bg-[#FCFBF8] text-[#1F2723] hover:border-[#244538]/50"
                             : "border-[#F0EBE1] bg-white text-[#4E5953] hover:bg-[#FAF7F2]"
                       } ${isSelected ? "ring-2 ring-[#244538] ring-offset-1" : ""} ${
@@ -473,30 +472,31 @@ export default function ScheduleSection({
                         {cell.day}
                       </span>
 
-                      {activeSlots.length > 0 ? (
-                        <div className="mt-1 flex w-full flex-col gap-0.5">
-                          {activeSlots.map((slot) => {
-                            const style = getDoctorBadgeStyle(
-                              slot.docId as DoctorId,
-                            );
+                      {/* Fixed 3-row alignment: top=早診, middle=午診, bottom=晚診; empty stays blank */}
+                      <div className="mt-1.5 grid w-full grid-rows-3 gap-0.5 sm:gap-1">
+                        {SESSION_TIMES.map((s) => {
+                          const docId = sched ? sched.slots[s.key] : null;
+                          if (!docId) {
                             return (
                               <div
-                                key={slot.key}
-                                className={`flex items-center justify-between rounded-md px-1 py-0.5 text-[10px] leading-tight font-semibold sm:px-1.5 sm:text-[11px] ${style.pill}`}
-                              >
-                                <span>{slot.shortLabel}</span>
-                                <span>{style.char}</span>
-                              </div>
+                                key={s.key}
+                                aria-hidden="true"
+                                className="h-[18px] sm:h-[21px]"
+                              />
                             );
-                          })}
-                        </div>
-                      ) : (
-                        cell.inMonth && (
-                          <span className="text-[10px] text-[#C2BCB0]">
-                            休診
-                          </span>
-                        )
-                      )}
+                          }
+                          const style = getDoctorBadgeStyle(docId);
+                          return (
+                            <div
+                              key={s.key}
+                              className={`flex h-[18px] items-center justify-between rounded-md px-1 text-[10px] leading-none font-semibold sm:h-[21px] sm:px-1.5 sm:text-[11px] ${style.pill}`}
+                            >
+                              <span>{s.label.slice(0, 1)}</span>
+                              <span>{style.char}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </button>
                   );
                 })}

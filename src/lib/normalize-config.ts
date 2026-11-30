@@ -21,6 +21,8 @@ const OFFICIAL_BOOKING_URL =
   "https://webreg.timing-pharmacy.com/MobileGO.aspx?code=3812041583";
 const OFFICIAL_LINE_URL = "https://line.me/R/ti/p/@666tglnf";
 const OFFICIAL_LINE_ID = "@666tglnf";
+const OFFICIAL_PHONE = "03-5250905";
+const OFFICIAL_ADDRESS = "新竹市北區北新街125號";
 
 const OFFICIAL_PARKING_NOTE =
   "※ 以上兩處為鄰近平面停車場，地圖系統尚未標示名稱，建議直接導航至『惠生中醫診所』或上述地標旁停放。";
@@ -97,7 +99,6 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
 
   for (const item of (raw.schedules ?? []) as LegacyScheduleItem[]) {
     if (!isValidDateString(item?.date)) continue;
-    // Enforce rule: any date outside returnPeriods is automatically 休診
     if (
       validPeriods.length > 0 &&
       !isDateInReturnPeriods(item.date, validPeriods)
@@ -111,16 +112,30 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
 
     if (!morning && !afternoon && !evening) continue;
 
+    const cleanNote =
+      item.note?.trim() === "週六僅早、午診" ? undefined : item.note?.trim() || undefined;
+
     dedupedByDate.set(item.date, {
       date: item.date,
       slots: { morning, afternoon, evening },
-      note: item.note?.trim() || undefined,
+      note: cleanNote,
     });
   }
 
   const sortedSchedules = Array.from(dedupedByDate.values()).sort((a, b) =>
     a.date.localeCompare(b.date),
   );
+
+  const doctors = Array.isArray(raw.doctors)
+    ? raw.doctors.map((doc) => ({
+        ...doc,
+        specialty: doc.specialty
+          .replace(/、?傷科針灸/g, "")
+          .replace(/筋骨酸痛針灸、?/g, "")
+          .replace(/、?針灸/g, "")
+          .replace(/^、|、$/g, ""),
+      }))
+    : raw.doctors;
 
   const hasLegacyParking =
     Array.isArray(raw.contact?.parkingSpots) &&
@@ -130,6 +145,9 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
         s?.name?.includes("北大路公有") ||
         s?.detail?.includes("六扇門"),
     );
+
+  const hasLegacyAddress =
+    !raw.contact?.address || raw.contact.address.includes("詳細門牌");
 
   const contact = raw.contact
     ? {
@@ -147,6 +165,15 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
           raw.contact.lineIdLabel.includes("@huisheng-tcm")
             ? OFFICIAL_LINE_ID
             : raw.contact.lineIdLabel,
+        phone:
+          !raw.contact.phone || raw.contact.phone === "03-521-8888"
+            ? OFFICIAL_PHONE
+            : raw.contact.phone,
+        address: hasLegacyAddress ? OFFICIAL_ADDRESS : raw.contact.address,
+        mapQuery:
+          !raw.contact.mapQuery || raw.contact.mapQuery === "新竹市北區"
+            ? OFFICIAL_ADDRESS
+            : raw.contact.mapQuery,
         parkingSpots: hasLegacyParking
           ? OFFICIAL_PARKING_SPOTS
           : raw.contact.parkingSpots,
@@ -158,6 +185,7 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
 
   return {
     ...raw,
+    doctors,
     returnPeriods: validPeriods,
     contact,
     schedules: sortedSchedules,

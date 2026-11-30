@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarCheck,
   Car,
   Check,
@@ -32,19 +32,6 @@ import { SESSION_TIMES, type ClinicConfig } from "@/types/clinic";
 interface ClinicHomeProps {
   initialConfig: ClinicConfig;
 }
-
-const REGISTRATION_SEQUENCE = [
-  { num: 1, type: "現場" as const },
-  { num: 2, type: "現場" as const },
-  { num: 3, type: "預約" as const },
-  { num: 4, type: "預約" as const },
-  { num: 5, type: "現場" as const },
-  { num: 6, type: "現場" as const },
-  { num: 7, type: "預約" as const },
-  { num: 8, type: "預約" as const },
-  { num: 9, type: "現場" as const },
-  { num: 10, type: "現場" as const },
-];
 
 export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
   const [config, setConfig] = useState<ClinicConfig>(initialConfig);
@@ -177,17 +164,11 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
               href={config.contact.bookingUrl || "#booking"}
               target={isExternalBooking ? "_blank" : undefined}
               rel={isExternalBooking ? "noopener noreferrer" : undefined}
-              className="hidden rounded-xl bg-[#244538] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B] sm:inline-flex sm:items-center sm:gap-1.5 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B] sm:text-sm"
             >
               <CalendarCheck className="h-4 w-4" />
               線上預約掛號
             </a>
-            <Link
-              href="/admin"
-              className="rounded-xl border border-[#DFD7C9] bg-white px-3 py-2 text-xs font-medium text-[#5F6A64] transition hover:border-[#244538]/40 hover:text-[#244538]"
-            >
-              醫師後台
-            </Link>
           </div>
         </div>
       </header>
@@ -208,7 +189,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4E5953] sm:text-lg">
-              惠生中醫診所由<strong>林胡弘醫師</strong>與<strong>余佳學醫師</strong>每月輪流返台親診。無掛號名額上限，結合現場與預約交替叫號機制，讓每位前來的朋友都能安心看診。
+              惠生中醫診所由<strong>林胡弘醫師</strong>與<strong>余佳學醫師</strong>每月定期返台親診。無掛號名額上限，採全預約優先看診制（現場掛號排於預約號碼之後），讓每位前來的朋友都能安心節省候診時間。
             </p>
 
             {/* Primary Prominent One-Click Action Buttons */}
@@ -344,7 +325,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#FBF0E8] px-3.5 py-2.5 text-xs font-medium text-[#8A4725]">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                無掛號名額上限・現場與預約採「兩號交替制」
+                無名額上限・採全預約制，現場號排於預約號之後
               </div>
             </div>
           </div>
@@ -444,7 +425,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                   掛號與看診規則說明
                 </h3>
                 <span className="rounded-full bg-[#244538] px-3 py-1 text-xs font-semibold text-white">
-                  無名額上限・預約優先
+                  全預約制・無名額上限
                 </span>
               </div>
 
@@ -454,11 +435,8 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                     1
                   </span>
                   <span>
-                    <strong className="text-[#1F2723]">無名額上限</strong>，採
-                    <strong className="text-[#1F2723]">
-                      「1、2 號現場掛號，3、4 號預約掛號，5、6 號現場掛號」
-                    </strong>
-                    以此類推。
+                    本診所採<strong className="text-[#1F2723]">全預約制</strong>
+                    （無名額上限），<strong className="text-[#1F2723]">現場掛號號碼統一排在預約號碼之後</strong>。
                   </span>
                 </li>
                 <li className="rounded-2xl border border-[#EACCB8] bg-[#FBF0E8] px-4 py-3 text-sm font-bold leading-relaxed text-[#8A4725] sm:text-[15px]">
@@ -466,47 +444,41 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 </li>
               </ul>
 
-              {/* Visual Number Sequence Illustration */}
+              {/* Visual Queue Order Illustration */}
               <div className="mt-5 rounded-2xl border border-[#EFEAE0] bg-[#FAF7F2] p-4 sm:p-5">
-                <div className="mb-3 flex items-center justify-between text-xs font-semibold text-[#5F6A64]">
-                  <span>看診叫號順序示意（1～10 號，以此類推）</span>
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#A85D38]" />
-                      現場掛號
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#244538]" />
-                      預約掛號
-                    </span>
-                  </div>
+                <div className="mb-3 text-xs font-semibold text-[#5F6A64]">
+                  看診叫號順序示意
                 </div>
 
-                <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
-                  {REGISTRATION_SEQUENCE.map((item) => {
-                    const isWalkIn = item.type === "現場";
-                    return (
-                      <div
-                        key={item.num}
-                        className={`flex flex-col items-center rounded-xl border py-2.5 text-center ${
-                          isWalkIn
-                            ? "border-[#EACCB8] bg-[#FBF0E8] text-[#8A4725]"
-                            : "border-[#C5DBD0] bg-[#E9F1ED] text-[#1F4033]"
-                        }`}
-                      >
-                        <span className="text-base font-bold leading-none">
-                          {item.num}
-                        </span>
-                        <span className="mt-1 text-[11px] font-semibold">
-                          {item.type}
-                        </span>
-                      </div>
-                    );
-                  })}
+                <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+                  <div className="flex-1 rounded-2xl border border-[#C5DBD0] bg-[#E9F1ED] p-3.5 text-[#1F4033]">
+                    <div className="text-xs font-semibold opacity-80">
+                      第一順位（優先看診）
+                    </div>
+                    <div className="mt-1 text-base font-bold">
+                      線上／電話預約號碼
+                    </div>
+                    <p className="mt-1 text-xs opacity-90">
+                      依預約號碼順序優先看診，若過號僅須等 2 至 3 位
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-center text-[#8B948E]">
+                    <ArrowRight className="h-5 w-5 rotate-90 sm:rotate-0" />
+                  </div>
+
+                  <div className="flex-1 rounded-2xl border border-[#EACCB8] bg-[#FBF0E8] p-3.5 text-[#8A4725]">
+                    <div className="text-xs font-semibold opacity-80">
+                      第二順位（接續看診）
+                    </div>
+                    <div className="mt-1 text-base font-bold">
+                      現場掛號號碼
+                    </div>
+                    <p className="mt-1 text-xs opacity-90">
+                      統一排於當診預約號碼之後依序叫號，無名額上限
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-3 text-xs text-[#6B756F]">
-                  ※ 11、12 號為預約掛號，13、14 號為現場掛號，依此循環不設名額上限。
-                </p>
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FCFBF9] p-4">
@@ -766,12 +738,6 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             <a href="#location" className="hover:text-white">
               交通指引
             </a>
-            <Link
-              href="/admin"
-              className="rounded-lg border border-white/20 px-3 py-1.5 text-white/90 transition hover:bg-white/10"
-            >
-              醫師後台登入
-            </Link>
           </div>
         </div>
       </footer>

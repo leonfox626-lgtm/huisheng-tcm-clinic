@@ -4,14 +4,14 @@
     "severity": "info",
     "title": "【休診與返台看診公告】目前海外中休診，下次返台看診為 12/21（一）～ 1/9（六）",
     "message": "診所目前休診中，將於 2026/12/21（一）至 2027/1/9（六）返台看診（1/1 元旦休診）。歡迎提前透過上方「線上預約掛號」預約看診，或加入官方 LINE @666tglnf 接收最新通知。",
-    "updatedAt": "2026-11-30T19:35:00+08:00"
+    "updatedAt": "2026-11-30T21:25:00+08:00"
   },
   "doctors": [
     {
       "id": "lin",
       "name": "林胡弘 醫師",
       "title": "主治醫師・海外定期返台駐診",
-      "specialty": "內科體質調理、婦兒調理、睡眠與自律神經調養、傷科針灸",
+      "specialty": "內科體質調理、婦兒調理、睡眠與自律神經調養",
       "note": "每月定期返台駐診，實際早／午／晚診時段依下方返台看診期間公告。",
       "accent": "sage"
     },
@@ -19,7 +19,7 @@
       "id": "yu",
       "name": "余佳學 醫師",
       "title": "主治醫師・海外定期返台駐診",
-      "specialty": "筋骨酸痛針灸、腸胃肝膽調理、過敏體質改善、慢性疲勞調理",
+      "specialty": "腸胃肝膽調理、過敏體質改善、慢性疲勞調理",
       "note": "每月定期返台駐診，實際早／午／晚診時段依下方返台看診期間公告。",
       "accent": "amber"
     }
@@ -56,8 +56,7 @@
     },
     {
       "date": "2026-12-26",
-      "slots": { "morning": "lin", "afternoon": "yu", "evening": null },
-      "note": "週六僅早、午診"
+      "slots": { "morning": "lin", "afternoon": "yu", "evening": null }
     },
     {
       "date": "2026-12-28",
@@ -78,8 +77,7 @@
     },
     {
       "date": "2027-01-02",
-      "slots": { "morning": "lin", "afternoon": "yu", "evening": null },
-      "note": "週六僅早、午診"
+      "slots": { "morning": "lin", "afternoon": "yu", "evening": null }
     },
     {
       "date": "2027-01-04",
@@ -113,10 +111,10 @@
     "bookingUrl": "https://webreg.timing-pharmacy.com/MobileGO.aspx?code=3812041583",
     "lineUrl": "https://line.me/R/ti/p/@666tglnf",
     "lineIdLabel": "@666tglnf",
-    "phone": "03-521-8888",
-    "address": "新竹市北區（詳細門牌可於後台編輯）",
-    "addressNote": "近新竹市北區市中心，步行即可抵達周邊公有及民營停車場。",
-    "mapQuery": "新竹市北區",
+    "phone": "03-5250905",
+    "address": "新竹市北區北新街125號",
+    "addressNote": "近延平路一段與經國路口，步行約 1～2 分鐘即達周邊平面停車場。",
+    "mapQuery": "新竹市北區北新街125號",
     "parkingNote": "※ 以上兩處為鄰近平面停車場，地圖系統尚未標示名稱，建議直接導航至『惠生中醫診所』或上述地標旁停放。",
     "parkingSpots": [
       {
@@ -131,5 +129,5 @@
       }
     ]
   },
-  "updatedAt": "2026-11-30T21:10:00+08:00"
+  "updatedAt": "2026-11-30T21:25:00+08:00"
 }
