@@ -1,4 +1,5 @@
 export type DoctorId = "lin" | "yu";
+export type SlotDoctor = DoctorId | null;
 
 export interface DoctorProfile {
   id: DoctorId;
@@ -9,16 +10,15 @@ export interface DoctorProfile {
   accent: "sage" | "amber";
 }
 
-export interface SlotAvailability {
-  morning: boolean;
-  afternoon: boolean;
-  evening: boolean;
+export interface SlotAssignments {
+  morning: SlotDoctor;
+  afternoon: SlotDoctor;
+  evening: SlotDoctor;
 }
 
 export interface ScheduleDay {
   date: string; // YYYY-MM-DD
-  doctorId: DoctorId;
-  slots: SlotAvailability;
+  slots: SlotAssignments;
   note?: string;
 }
 
@@ -65,3 +65,5 @@ export const SESSION_TIMES = [
   { key: "afternoon" as const, label: "午診", time: "14:30 - 17:30" },
   { key: "evening" as const, label: "晚診", time: "18:00 - 20:30" },
 ];
+
+export type SessionKey = (typeof SESSION_TIMES)[number]["key"];

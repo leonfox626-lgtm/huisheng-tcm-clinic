@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import defaultConfigJson from "@/data/clinic-config.json";
-import type { ClinicConfig, ScheduleDay } from "@/types/clinic";
+import { normalizeClinicConfigData } from "@/lib/normalize-config";
+import type { ClinicConfig } from "@/types/clinic";
 
 const REPO_CONFIG_PATH = path.join(
   process.cwd(),
@@ -12,39 +13,13 @@ const REPO_CONFIG_PATH = path.join(
 const TMP_CONFIG_PATH = "/tmp/huisheng-clinic-config.json";
 
 export function getDefaultClinicConfig(): ClinicConfig {
-  return structuredClone(defaultConfigJson as ClinicConfig);
+  return normalizeClinicConfigData(
+    structuredClone(defaultConfigJson as ClinicConfig),
+  );
 }
 
 export function normalizeClinicConfig(raw: ClinicConfig): ClinicConfig {
-  const dedupedByDate = new Map<string, ScheduleDay>();
-  for (const item of raw.schedules ?? []) {
-    if (!item?.date || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
-    const hasAnySlot =
-      Boolean(item.slots?.morning) ||
-      Boolean(item.slots?.afternoon) ||
-      Boolean(item.slots?.evening);
-    if (!hasAnySlot) continue;
-    dedupedByDate.set(item.date, {
-      date: item.date,
-      doctorId: item.doctorId === "yu" ? "yu" : "lin",
-      slots: {
-        morning: Boolean(item.slots.morning),
-        afternoon: Boolean(item.slots.afternoon),
-        evening: Boolean(item.slots.evening),
-      },
-      note: item.note?.trim() || undefined,
-    });
-  }
-
-  const sortedSchedules = Array.from(dedupedByDate.values()).sort((a, b) =>
-    a.date.localeCompare(b.date),
-  );
-
-  return {
-    ...raw,
-    schedules: sortedSchedules,
-    updatedAt: raw.updatedAt || new Date().toISOString(),
-  };
+  return normalizeClinicConfigData(raw);
 }
 
 export async function readServerClinicConfig(): Promise<{
@@ -60,7 +35,7 @@ export async function readServerClinicConfig(): Promise<{
     // Not present
   }
 
-  // 2. Try reading local project file (picks up local dev edits without rebuild)
+  // 2. Try reading local project file
   try {
     const fileRaw = await fs.readFile(REPO_CONFIG_PATH, "utf-8");
     const parsed = JSON.parse(fileRaw) as ClinicConfig;
@@ -88,7 +63,7 @@ export async function saveServerClinicConfig(
 
   // 1. Optional GitHub auto-commit persistence (when GITHUB_TOKEN + GITHUB_REPO are set on Vercel)
   const ghToken = process.env.GITHUB_TOKEN;
-  const ghRepo = process.env.GITHUB_REPO; // e.g. "leonfox626-lgtm/huisheng-tcm-clinic"
+  const ghRepo = process.env.GITHUB_REPO;
   if (ghToken && ghRepo) {
     try {
       const apiUrl = `https://api.github.com/repos/${ghRepo}/contents/src/data/clinic-config.json`;
@@ -130,7 +105,7 @@ export async function saveServerClinicConfig(
     }
   }
 
-  // 2. Local filesystem write (works in local dev or writable hosts)
+  // 2. Local filesystem write
   if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
     try {
       await fs.writeFile(REPO_CONFIG_PATH, jsonText, "utf-8");
@@ -145,18 +120,18 @@ export async function saveServerClinicConfig(
     }
   }
 
-  // 3. Vercel serverless zero-config fallback (/tmp + browser localStorage + JSON export)
+  // 3. Vercel serverless zero-config fallback
   try {
     await fs.writeFile(TMP_CONFIG_PATH, jsonText, "utf-8");
   } catch {
-    // Even if /tmp unavailable, client localStorage persists cleanly
+    // ignore
   }
 
   return {
     ok: true,
     mode: "serverless-temp",
     message:
-      "已立即儲存並套用至預覽！若需讓所有訪客永久同步，可使用下方「匯出設定檔 JSON」更新至 GitHub，或於 Vercel 設定 GITHUB_TOKEN 自動同步。",
+      "已立即儲存並套用至預覽！若需讓所有訪客永久同步，可使用「4. 同步與備份」匯出設定檔 JSON 更新至 GitHub。",
     config: normalized,
   };
 }

@@ -13,6 +13,7 @@ import {
 import {
   formatMonthLabel,
   formatShortDate,
+  getDoctorsOnDay,
   getMonthCalendarCells,
   groupIntoReturnStints,
   parseDateParts,
@@ -38,7 +39,7 @@ function getDoctorBadgeStyle(doctorId: DoctorId) {
       pill: "bg-[#244538] text-white",
       soft: "bg-[#E9F1ED] text-[#1F4033] border-[#C5DBD0]",
       dot: "bg-[#244538]",
-      ring: "ring-[#244538]/30",
+      char: "林",
       shortName: "林醫師",
       fullName: "林胡弘 醫師",
     };
@@ -47,7 +48,7 @@ function getDoctorBadgeStyle(doctorId: DoctorId) {
     pill: "bg-[#A85D38] text-white",
     soft: "bg-[#FBF0E8] text-[#8A4725] border-[#EACCB8]",
     dot: "bg-[#A85D38]",
-    ring: "ring-[#A85D38]/30",
+    char: "余",
     shortName: "余醫師",
     fullName: "余佳學 醫師",
   };
@@ -58,7 +59,6 @@ export default function ScheduleSection({
   schedules,
   todayStr,
 }: ScheduleSectionProps) {
-  // Choose initial month based on first upcoming schedule or current Taipei month
   const initialYM = useMemo(() => {
     const upcoming = schedules.find((s) => s.date >= todayStr) ?? schedules[0];
     if (upcoming) {
@@ -83,9 +83,19 @@ export default function ScheduleSection({
     return map;
   }, [doctors]);
 
-  const filteredSchedules = useMemo(() => {
+  // When filtering by a single doctor, mask out other doctor's slots cleanly
+  const filteredSchedules = useMemo<ScheduleDay[]>(() => {
     if (doctorFilter === "all") return schedules;
-    return schedules.filter((s) => s.doctorId === doctorFilter);
+    return schedules
+      .map((s) => ({
+        ...s,
+        slots: {
+          morning: s.slots.morning === doctorFilter ? doctorFilter : null,
+          afternoon: s.slots.afternoon === doctorFilter ? doctorFilter : null,
+          evening: s.slots.evening === doctorFilter ? doctorFilter : null,
+        },
+      }))
+      .filter((s) => getDoctorsOnDay(s).length > 0);
   }, [schedules, doctorFilter]);
 
   const scheduleByDate = useMemo(() => {
@@ -152,11 +162,11 @@ export default function ScheduleSection({
               近期返台看診檔期表
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#4E5953] sm:text-base">
-              林胡弘醫師與余佳學醫師長居海外，每月輪流返台看診 1～2 週。兩位醫師看診檔期錯開不重疊，請依下方日曆與時刻表安排您的就診時間。
+              林胡弘醫師與余佳學醫師長居海外，每月定期返台看診。每日早／午／晚診皆清楚標示當診主治醫師，未排班時段即為休診。
             </p>
           </div>
 
-          {/* Filter & View Switch */}
+          {/* Doctor Filter */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center rounded-xl border border-[#E6DFD3] bg-white p-1 shadow-xs">
               <button
@@ -259,8 +269,6 @@ export default function ScheduleSection({
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {stints.map((stint) => {
-                const style = getDoctorBadgeStyle(stint.doctorId);
-                const doc = doctorMap.get(stint.doctorId);
                 const isActiveRange =
                   stint.startDate <= todayStr && stint.endDate >= todayStr;
                 return (
@@ -268,20 +276,29 @@ export default function ScheduleSection({
                     key={stint.id}
                     type="button"
                     onClick={() => jumpToDate(stint.startDate)}
-                    className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${style.soft}`}
+                    className="group flex flex-col items-start rounded-2xl border border-[#E2D9CA] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#244538]/40 hover:shadow-md"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.pill}`}
-                      >
-                        {doc?.name ?? style.fullName}
-                      </span>
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {stint.doctors.map((docId) => {
+                          const style = getDoctorBadgeStyle(docId);
+                          const doc = doctorMap.get(docId);
+                          return (
+                            <span
+                              key={docId}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.pill}`}
+                            >
+                              {doc?.name ?? style.fullName}
+                            </span>
+                          );
+                        })}
+                      </div>
                       {isActiveRange ? (
-                        <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#244538] shadow-xs">
+                        <span className="rounded-full bg-[#E9F1ED] px-2 py-0.5 text-[11px] font-semibold text-[#244538]">
                           本週看診中
                         </span>
                       ) : (
-                        <span className="text-xs opacity-75">
+                        <span className="text-xs text-[#6B756F]">
                           共 {stint.days.length} 個門診日
                         </span>
                       )}
@@ -291,8 +308,8 @@ export default function ScheduleSection({
                       {stint.startDate !== stint.endDate &&
                         ` — ${formatShortDate(stint.endDate)}`}
                     </div>
-                    <p className="mt-1 text-xs opacity-80">
-                      點擊於月曆查看每日早／午／晚診時段 →
+                    <p className="mt-1 text-xs text-[#6B756F]">
+                      點擊查看每日早／午／晚診醫師排班 →
                     </p>
                   </button>
                 );
@@ -310,7 +327,7 @@ export default function ScheduleSection({
           {/* Monthly Calendar */}
           {viewMode !== "list" && (
             <div
-              className={`rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6 ${
+              className={`rounded-3xl border border-[#E6DFD3] bg-white p-4 shadow-xs sm:p-6 ${
                 viewMode === "both" ? "lg:col-span-7" : ""
               }`}
             >
@@ -363,7 +380,7 @@ export default function ScheduleSection({
                   今日
                 </span>
                 <span className="ml-auto hidden text-[11px] text-[#7A847E] sm:inline">
-                  點擊日期可查看當日詳細門診
+                  空白時段即為休診・點擊日期看詳情
                 </span>
               </div>
 
@@ -389,70 +406,63 @@ export default function ScheduleSection({
               <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
                 {calendarCells.map((cell) => {
                   const sched = scheduleByDate.get(cell.date);
-                  const style = sched ? getDoctorBadgeStyle(sched.doctorId) : null;
                   const isToday = cell.date === todayStr;
                   const isSelected = cell.date === selectedDate;
+                  const activeSlots = sched
+                    ? SESSION_TIMES.map((s) => ({
+                        key: s.key,
+                        shortLabel: s.label.slice(0, 1),
+                        docId: sched.slots[s.key],
+                      })).filter((x) => x.docId !== null)
+                    : [];
 
                   return (
                     <button
                       key={cell.date}
                       type="button"
                       onClick={() => setSelectedDate(cell.date)}
-                      className={`relative flex min-h-[68px] flex-col items-start justify-between rounded-2xl border p-1.5 text-left transition sm:min-h-[82px] sm:p-2 ${
+                      className={`relative flex min-h-[76px] flex-col items-start justify-between rounded-2xl border p-1 text-left transition sm:min-h-[92px] sm:p-1.5 ${
                         !cell.inMonth
                           ? "border-transparent bg-[#FAF8F4]/60 text-[#B7B2A8]"
-                          : sched && style
-                            ? `${style.soft} hover:brightness-[0.98]`
+                          : activeSlots.length > 0
+                            ? "border-[#DFD6C7] bg-[#FCFBF8] text-[#1F2723] hover:border-[#244538]/50"
                             : "border-[#F0EBE1] bg-white text-[#4E5953] hover:bg-[#FAF7F2]"
                       } ${isSelected ? "ring-2 ring-[#244538] ring-offset-1" : ""} ${
                         isToday && !isSelected ? "border-[#244538]" : ""
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between">
-                        <span
-                          className={`text-xs font-semibold sm:text-sm ${
-                            isToday
-                              ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1F2723] text-[11px] text-white"
-                              : ""
-                          }`}
-                        >
-                          {cell.day}
-                        </span>
-                        {sched && style && (
-                          <span
-                            className={`h-2 w-2 rounded-full sm:hidden ${style.dot}`}
-                          />
-                        )}
-                      </div>
+                      <span
+                        className={`text-xs font-semibold sm:text-sm ${
+                          isToday
+                            ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1F2723] text-[11px] text-white"
+                            : ""
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
 
-                      {sched && style ? (
-                        <div className="mt-1 w-full space-y-1">
-                          <div
-                            className={`truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold sm:text-[11px] ${style.pill}`}
-                          >
-                            {style.shortName}
-                          </div>
-                          <div className="flex flex-wrap gap-0.5 text-[10px] font-medium">
-                            {sched.slots.morning && (
-                              <span className="rounded bg-white/85 px-1 text-[#1F2723]">
-                                早
-                              </span>
-                            )}
-                            {sched.slots.afternoon && (
-                              <span className="rounded bg-white/85 px-1 text-[#1F2723]">
-                                午
-                              </span>
-                            )}
-                            {sched.slots.evening && (
-                              <span className="rounded bg-white/85 px-1 text-[#1F2723]">
-                                晚
-                              </span>
-                            )}
-                          </div>
+                      {activeSlots.length > 0 ? (
+                        <div className="mt-1 flex w-full flex-col gap-0.5">
+                          {activeSlots.map((slot) => {
+                            const style = getDoctorBadgeStyle(
+                              slot.docId as DoctorId,
+                            );
+                            return (
+                              <div
+                                key={slot.key}
+                                className={`flex items-center justify-between rounded-md px-1 py-0.5 text-[10px] leading-tight font-semibold sm:px-1.5 sm:text-[11px] ${style.pill}`}
+                              >
+                                <span>{slot.shortLabel}</span>
+                                <span>{style.char}</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       ) : (
                         cell.inMonth && (
-                          <span className="text-[10px] text-[#B8B2A6]">休診</span>
+                          <span className="text-[10px] text-[#C2BCB0]">
+                            休診
+                          </span>
                         )
                       )}
                     </button>
@@ -464,63 +474,54 @@ export default function ScheduleSection({
               {selectedDate && (
                 <div className="mt-5 rounded-2xl border border-[#E6DFD3] bg-[#FAF7F2] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-semibold text-[#1F2723]">
+                    <div className="font-bold text-[#1F2723]">
                       {selectedDate}（週{parseDateParts(selectedDate).weekdayZh}）
                     </div>
-                    {selectedSchedule ? (
-                      <span
-                        className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
-                          getDoctorBadgeStyle(selectedSchedule.doctorId).pill
-                        }`}
-                      >
-                        {doctorMap.get(selectedSchedule.doctorId)?.name ??
-                          getDoctorBadgeStyle(selectedSchedule.doctorId).fullName}
-                      </span>
-                    ) : (
+                    {!selectedSchedule && (
                       <span className="rounded-full bg-[#E8E2D7] px-3 py-0.5 text-xs font-medium text-[#5F6A64]">
-                        當日無門診（休診）
+                        當日休診
                       </span>
                     )}
                   </div>
 
                   {selectedSchedule ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
                       {SESSION_TIMES.map((s) => {
-                        const open = selectedSchedule.slots[s.key];
+                        const docId = selectedSchedule.slots[s.key];
+                        const style = docId ? getDoctorBadgeStyle(docId) : null;
                         return (
                           <div
                             key={s.key}
-                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
-                              open
-                                ? "border-[#C5DBD0] bg-white text-[#1F2723]"
-                                : "border-transparent bg-[#EFEAE0]/70 text-[#979F9A] line-through"
+                            className={`rounded-xl border p-3 text-xs ${
+                              style
+                                ? `${style.soft}`
+                                : "border-dashed border-[#DFD8CC] bg-white/60 text-[#979F9A]"
                             }`}
                           >
-                            <Clock className="h-3.5 w-3.5 text-[#244538]" />
-                            <span>
-                              {s.label} {s.time}
-                            </span>
-                            <span
-                              className={`ml-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                open
-                                  ? "bg-[#E9F1ED] text-[#244538]"
-                                  : "bg-[#E3DDD2] text-[#7D8580]"
-                              }`}
-                            >
-                              {open ? "看診" : "休診"}
-                            </span>
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold">{s.label}</span>
+                              <span className="inline-flex items-center gap-1 font-mono text-[11px] opacity-80">
+                                <Clock className="h-3 w-3" />
+                                {s.time}
+                              </span>
+                            </div>
+                            <div className="mt-2 text-sm font-bold">
+                              {docId && style
+                                ? doctorMap.get(docId)?.name ?? style.fullName
+                                : "休診"}
+                            </div>
                           </div>
                         );
                       })}
                       {selectedSchedule.note && (
-                        <p className="mt-1 w-full text-xs text-[#8A4725]">
+                        <p className="mt-1 text-xs text-[#8A4725] sm:col-span-3">
                           備註：{selectedSchedule.note}
                         </p>
                       )}
                     </div>
                   ) : (
                     <p className="mt-2 text-xs text-[#6B756F]">
-                      該日醫師未排診，請點選有顏色標記的日期或上方「返台檔期快速導覽」查看最近看診日。
+                      該日無門診排班，請點選有標示早／午／晚診醫師的日期，或使用上方「返台檔期快速導覽」切換。
                     </p>
                   )}
                 </div>
@@ -528,7 +529,7 @@ export default function ScheduleSection({
             </div>
           )}
 
-          {/* Weekly / Monthly Timetable List */}
+          {/* Monthly Timetable List */}
           {viewMode !== "calendar" && (
             <div
               className={`rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6 ${
@@ -549,7 +550,7 @@ export default function ScheduleSection({
                 <Filter className="h-4 w-4 text-[#76807A]" />
               </div>
 
-              <div className="mt-4 max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
+              <div className="mt-4 max-h-[580px] space-y-2.5 overflow-y-auto pr-1">
                 {currentMonthSchedules.length === 0 ? (
                   <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center text-sm text-[#6B756F]">
                     {formatMonthLabel(viewYear, viewMonth)} 目前沒有門診排班。
@@ -567,8 +568,6 @@ export default function ScheduleSection({
                   </div>
                 ) : (
                   currentMonthSchedules.map((item) => {
-                    const style = getDoctorBadgeStyle(item.doctorId);
-                    const doc = doctorMap.get(item.doctorId);
                     const isSelected = selectedDate === item.date;
                     return (
                       <div
@@ -591,28 +590,31 @@ export default function ScheduleSection({
                               </span>
                             )}
                           </div>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.pill}`}
-                          >
-                            {doc?.name ?? style.fullName}
+                          <span className="text-[11px] text-[#76807A]">
+                            早 / 午 / 晚
                           </span>
                         </div>
 
                         <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-xs">
                           {SESSION_TIMES.map((s) => {
-                            const open = item.slots[s.key];
+                            const docId = item.slots[s.key];
+                            const style = docId
+                              ? getDoctorBadgeStyle(docId)
+                              : null;
                             return (
                               <div
                                 key={s.key}
-                                className={`rounded-xl px-2 py-1.5 font-medium ${
-                                  open
-                                    ? "bg-[#E9F1ED] text-[#1F4033]"
-                                    : "bg-[#F5F2EC] text-[#A2ABA5]"
+                                className={`rounded-xl border px-2 py-2 font-medium ${
+                                  style
+                                    ? style.soft
+                                    : "border-transparent bg-[#F5F2EC] text-[#A2ABA5]"
                                 }`}
                               >
-                                <div>{s.label}</div>
-                                <div className="text-[10px] opacity-85">
-                                  {open ? "看診" : "休診"}
+                                <div className="text-[10px] opacity-80">
+                                  {s.label}
+                                </div>
+                                <div className="mt-0.5 font-bold">
+                                  {style ? style.shortName : "休診"}
                                 </div>
                               </div>
                             );

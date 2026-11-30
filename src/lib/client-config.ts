@@ -1,3 +1,4 @@
+import { normalizeClinicConfigData } from "@/lib/normalize-config";
 import type { ClinicConfig } from "@/types/clinic";
 
 export const LOCAL_STORAGE_KEY = "huisheng_tcm_clinic_config_v1";
@@ -12,7 +13,7 @@ export function readLocalClinicConfig(): ClinicConfig | null {
     if (!parsed || !parsed.contact || !Array.isArray(parsed.schedules)) {
       return null;
     }
-    return parsed;
+    return normalizeClinicConfigData(parsed);
   } catch {
     return null;
   }
@@ -21,7 +22,10 @@ export function readLocalClinicConfig(): ClinicConfig | null {
 export function writeLocalClinicConfig(config: ClinicConfig): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
+    window.localStorage.setItem(
+      LOCAL_STORAGE_KEY,
+      JSON.stringify(normalizeClinicConfigData(config)),
+    );
   } catch {
     // ignore storage quota errors
   }
@@ -40,14 +44,14 @@ export async function fetchLatestClinicConfig(
   fallback: ClinicConfig,
 ): Promise<ClinicConfig> {
   const local = readLocalClinicConfig();
-  let remote: ClinicConfig = fallback;
+  let remote: ClinicConfig = normalizeClinicConfigData(fallback);
 
   try {
     const res = await fetch("/api/config", { cache: "no-store" });
     if (res.ok) {
       const data = (await res.json()) as { config?: ClinicConfig };
       if (data?.config) {
-        remote = data.config;
+        remote = normalizeClinicConfigData(data.config);
       }
     }
   } catch {

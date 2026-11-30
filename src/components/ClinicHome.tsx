@@ -252,21 +252,22 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
               {nextStint ? (
                 <div className="mt-5 rounded-2xl border border-[#DCE6E0] bg-[#F5F9F7] p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#4E5953]">
                       最近駐診醫師
                     </span>
-                    <span
-                      className={`rounded-full px-3 py-0.5 text-xs font-bold text-white ${
-                        nextStint.doctorId === "lin"
-                          ? "bg-[#244538]"
-                          : "bg-[#A85D38]"
-                      }`}
-                    >
-                      {nextStint.doctorId === "lin"
-                        ? "林胡弘 醫師"
-                        : "余佳學 醫師"}
-                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {nextStint.doctors.map((docId) => (
+                        <span
+                          key={docId}
+                          className={`rounded-full px-3 py-0.5 text-xs font-bold text-white ${
+                            docId === "lin" ? "bg-[#244538]" : "bg-[#A85D38]"
+                          }`}
+                        >
+                          {docId === "lin" ? "林胡弘 醫師" : "余佳學 醫師"}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <div className="mt-2 text-lg font-bold text-[#1F2723]">
                     {formatShortDate(nextStint.startDate)}

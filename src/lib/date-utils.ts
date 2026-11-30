@@ -34,12 +34,29 @@ export function toDateString(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+export function addDaysToDate(dateStr: string, offsetDays: number): string {
+  const { year, month, day } = parseDateParts(dateStr);
+  const dt = new Date(year, month - 1, day + offsetDays);
+  return toDateString(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+}
+
+/**
+ * Returns the 7 dates (Mon..Sun) of the week containing `dateStr`.
+ */
+export function getWeekDatesMondayStart(dateStr: string): string[] {
+  const { weekday } = parseDateParts(dateStr);
+  // weekday: 0=Sun, 1=Mon, ..., 6=Sat -> offset back to Monday
+  const diffToMonday = weekday === 0 ? -6 : 1 - weekday;
+  const monday = addDaysToDate(dateStr, diffToMonday);
+  return Array.from({ length: 7 }, (_, i) => addDaysToDate(monday, i));
+}
+
 export function getMonthCalendarCells(
   year: number,
   month: number,
 ): Array<{ date: string; day: number; inMonth: boolean }> {
   const firstDay = new Date(year, month - 1, 1);
-  const startWeekday = firstDay.getDay(); // 0 = Sun
+  const startWeekday = firstDay.getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
   const prevMonthDays = new Date(year, month - 1, 0).getDate();
 
@@ -84,17 +101,25 @@ export function getMonthCalendarCells(
   return cells;
 }
 
+export function getDoctorsOnDay(day: ScheduleDay): DoctorId[] {
+  const set = new Set<DoctorId>();
+  if (day.slots.morning) set.add(day.slots.morning);
+  if (day.slots.afternoon) set.add(day.slots.afternoon);
+  if (day.slots.evening) set.add(day.slots.evening);
+  return Array.from(set);
+}
+
 export interface ReturnSessionGroup {
   id: string;
-  doctorId: DoctorId;
+  doctors: DoctorId[];
   startDate: string;
   endDate: string;
   days: ScheduleDay[];
 }
 
 /**
- * Groups sorted schedule days by doctor into contiguous return periods
- * (if same doctor has dates separated by <= 3 days, e.g. Sunday off, they belong to the same return stint).
+ * Groups sorted schedule days into contiguous clinic periods (separated by <= 3 days).
+ * Supports mixed-doctor days seamlessly.
  */
 export function groupIntoReturnStints(
   schedules: ScheduleDay[],
@@ -103,20 +128,26 @@ export function groupIntoReturnStints(
   const groups: ReturnSessionGroup[] = [];
 
   for (const item of sorted) {
+    const dayDoctors = getDoctorsOnDay(item);
+    if (dayDoctors.length === 0) continue;
+
     const last = groups[groups.length - 1];
-    if (last && last.doctorId === item.doctorId) {
+    if (last) {
       const prevTs = Date.parse(last.endDate + "T00:00:00");
       const currTs = Date.parse(item.date + "T00:00:00");
       const diffDays = Math.round((currTs - prevTs) / (1000 * 60 * 60 * 24));
       if (diffDays <= 3) {
         last.days.push(item);
         last.endDate = item.date;
+        for (const d of dayDoctors) {
+          if (!last.doctors.includes(d)) last.doctors.push(d);
+        }
         continue;
       }
     }
     groups.push({
-      id: `${item.doctorId}-${item.date}`,
-      doctorId: item.doctorId,
+      id: `${item.date}`,
+      doctors: [...dayDoctors],
       startDate: item.date,
       endDate: item.date,
       days: [item],

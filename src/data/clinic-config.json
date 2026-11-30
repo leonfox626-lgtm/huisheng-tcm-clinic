@@ -4,7 +4,7 @@
     "severity": "holiday",
     "title": "【休診與返台看診公告（範例）】國定假日與颱風停診提醒",
     "message": "12/25（五）及 1/1（五）元旦休診；若遇颱風期間，依新竹市政府公告停班停課同步休診。本則為範例公告，醫師可隨時登入 /admin 後台一鍵修改或關閉。",
-    "updatedAt": "2026-11-30T11:00:00+08:00"
+    "updatedAt": "2026-11-30T19:00:00+08:00"
   },
   "doctors": [
     {
@@ -12,7 +12,7 @@
       "name": "林胡弘 醫師",
       "title": "主治醫師・海外定期返台駐診",
       "specialty": "內科體質調理、婦兒調理、睡眠與自律神經調養、傷科針灸",
-      "note": "每月定期返台看診 1～2 週，看診時間與余佳學醫師錯開，不重疊。",
+      "note": "每月定期返台駐診，實際早／午／晚診時段依下方門診表公告。",
       "accent": "sage"
     },
     {
@@ -20,97 +20,94 @@
       "name": "余佳學 醫師",
       "title": "主治醫師・海外定期返台駐診",
       "specialty": "筋骨酸痛針灸、腸胃肝膽調理、過敏體質改善、慢性疲勞調理",
-      "note": "每月定期返台看診 1～2 週，看診時間與林胡弘醫師錯開，不重疊。",
+      "note": "每月定期返台駐診，實際早／午／晚診時段依下方門診表公告。",
       "accent": "amber"
     }
   ],
   "schedules": [
     {
       "date": "2026-11-30",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true },
-      "note": "本週返台看診首日"
+      "slots": { "morning": "yu", "afternoon": "lin", "evening": null },
+      "note": "本週返台看診首日（早診余醫師・午診林醫師）"
     },
     {
       "date": "2026-12-01",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "lin", "afternoon": null, "evening": "yu" }
     },
     {
       "date": "2026-12-02",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": false },
-      "note": "晚診休診"
+      "slots": { "morning": "lin", "afternoon": "lin", "evening": null }
     },
     {
       "date": "2026-12-03",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "yu", "afternoon": "lin", "evening": "yu" }
     },
     {
       "date": "2026-12-04",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "lin", "afternoon": "yu", "evening": "lin" }
     },
     {
       "date": "2026-12-05",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "slots": { "morning": "lin", "afternoon": "yu", "evening": null },
       "note": "週六僅早、午診"
     },
     {
       "date": "2026-12-14",
-      "doctorId": "yu",
-      "slots": { "morning": false, "afternoon": true, "evening": true },
+      "slots": { "morning": null, "afternoon": "yu", "evening": "yu" },
       "note": "返台首日（午、晚診開始）"
     },
     {
       "date": "2026-12-15",
-      "doctorId": "yu",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "yu", "afternoon": "yu", "evening": "yu" }
     },
     {
       "date": "2026-12-16",
-      "doctorId": "yu",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "yu", "afternoon": "yu", "evening": null }
     },
     {
       "date": "2026-12-17",
-      "doctorId": "yu",
-      "slots": { "morning": true, "afternoon": true, "evening": false },
-      "note": "晚診休診"
+      "slots": { "morning": "yu", "afternoon": "yu", "evening": "yu" }
     },
     {
       "date": "2026-12-18",
-      "doctorId": "yu",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "yu", "afternoon": "yu", "evening": "yu" }
     },
     {
       "date": "2026-12-19",
-      "doctorId": "yu",
-      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "slots": { "morning": "yu", "afternoon": "yu", "evening": null },
       "note": "週六僅早、午診"
     },
     {
+      "date": "2026-12-21",
+      "slots": { "morning": "yu", "afternoon": "lin", "evening": null }
+    },
+    {
+      "date": "2026-12-22",
+      "slots": { "morning": "lin", "afternoon": null, "evening": "yu" }
+    },
+    {
+      "date": "2026-12-23",
+      "slots": { "morning": "lin", "afternoon": "lin", "evening": null }
+    },
+    {
+      "date": "2026-12-24",
+      "slots": { "morning": "yu", "afternoon": "lin", "evening": "lin" }
+    },
+    {
       "date": "2026-12-28",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true },
-      "note": "年底返台檔期"
+      "slots": { "morning": "yu", "afternoon": "lin", "evening": null }
     },
     {
       "date": "2026-12-29",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "lin", "afternoon": null, "evening": "yu" }
     },
     {
       "date": "2026-12-30",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": true }
+      "slots": { "morning": "lin", "afternoon": "lin", "evening": null }
     },
     {
       "date": "2026-12-31",
-      "doctorId": "lin",
-      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "slots": { "morning": "lin", "afternoon": "yu", "evening": null },
       "note": "跨年夜晚診休診"
     }
   ],
@@ -143,5 +140,5 @@
       }
     ]
   },
-  "updatedAt": "2026-11-30T11:00:00+08:00"
+  "updatedAt": "2026-11-30T19:00:00+08:00"
 }
