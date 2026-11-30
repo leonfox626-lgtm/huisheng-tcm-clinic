@@ -29,13 +29,13 @@ const OFFICIAL_PARKING_SPOTS = [
     name: "停車場 ①（延平路一段旁）",
     distance: "步行約 1～2 分鐘",
     detail:
-      "位於延平路一段與延平路一段 159 巷口旁空地（緊鄰「六扇門 plus 新竹延平店」旁），步行至診所約 1～2 分鐘。",
+      "入口位於「三廠南媽媽涼麵」對面（延平路一段與延平路一段 159 巷口旁空地），步行至診所約 1～2 分鐘。",
   },
   {
-    name: "停車場 ②（大鵬新城／凌雲街側）",
+    name: "停車場 ②（經國路／大鵬新城側）",
     distance: "步行約 2 分鐘",
     detail:
-      "位於大鵬新城社區旁、凌雲街與經國路／中和路口一帶空地（鄰近「吾點拌食／欣園早點」旁），過馬路步行至診所約 2 分鐘。",
+      "入口位於經國路上，「吾點拌食／欣園早點」對面（鄰近大鵬新城社區旁空地），過馬路步行至診所約 2 分鐘。",
   },
 ];
 
@@ -127,7 +127,8 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
     raw.contact.parkingSpots.some(
       (s) =>
         s?.name?.includes("府後地下停車場") ||
-        s?.name?.includes("北大路公有"),
+        s?.name?.includes("北大路公有") ||
+        s?.detail?.includes("六扇門"),
     );
 
   const contact = raw.contact

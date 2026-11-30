@@ -120,7 +120,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
       {showAnnouncement && (
         <div
           role="alert"
-          className={`sticky top-0 z-50 border-b border-black/10 ${announcementTone}`}
+          className={`relative z-50 border-b border-black/10 ${announcementTone}`}
         >
           <div className="mx-auto flex max-w-6xl items-start gap-3 px-4 py-3 sm:items-center sm:px-6">
             {config.announcement.severity === "info" ? (
