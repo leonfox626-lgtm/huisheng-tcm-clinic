@@ -26,6 +26,7 @@ import {
   getTodayTaipeiString,
   groupIntoReturnStints,
 } from "@/lib/date-utils";
+import { isDateInReturnPeriods } from "@/lib/normalize-config";
 import { SESSION_TIMES, type ClinicConfig } from "@/types/clinic";
 
 interface ClinicHomeProps {
@@ -48,7 +49,7 @@ const REGISTRATION_SEQUENCE = [
 export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
   const [config, setConfig] = useState<ClinicConfig>(initialConfig);
   const [todayStr, setTodayStr] = useState<string>(
-    initialConfig.schedules[0]?.date ?? "2026-11-30",
+    initialConfig.updatedAt?.slice(0, 10) || "2026-11-30",
   );
   const [copiedAddr, setCopiedAddr] = useState(false);
 
@@ -63,6 +64,19 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
       active = false;
     };
   }, [initialConfig]);
+
+  const isClinicOpenPeriodNow = useMemo(
+    () => isDateInReturnPeriods(todayStr, config.returnPeriods),
+    [todayStr, config.returnPeriods],
+  );
+
+  const nextReturnPeriod = useMemo(() => {
+    return (
+      config.returnPeriods.find((p) => p.endDate >= todayStr) ??
+      config.returnPeriods[0] ??
+      null
+    );
+  }, [config.returnPeriods, todayStr]);
 
   const nextStint = useMemo(() => {
     const stints = groupIntoReturnStints(config.schedules);
@@ -250,40 +264,62 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 </div>
               </div>
 
-              {nextStint ? (
-                <div className="mt-5 rounded-2xl border border-[#DCE6E0] bg-[#F5F9F7] p-4">
+              {nextReturnPeriod ? (
+                <div
+                  className={`mt-5 rounded-2xl border p-4 ${
+                    isClinicOpenPeriodNow
+                      ? "border-[#DCE6E0] bg-[#F5F9F7]"
+                      : "border-[#EACCB8] bg-[#FBF3EC]"
+                  }`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#4E5953]">
-                      最近駐診醫師
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        isClinicOpenPeriodNow
+                          ? "bg-[#244538] text-white"
+                          : "bg-[#A85D38] text-white"
+                      }`}
+                    >
+                      {isClinicOpenPeriodNow
+                        ? "目前返台看診中"
+                        : "目前休診中（海外期間）"}
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {nextStint.doctors.map((docId) => (
-                        <span
-                          key={docId}
-                          className={`rounded-full px-3 py-0.5 text-xs font-bold text-white ${
-                            docId === "lin" ? "bg-[#244538]" : "bg-[#A85D38]"
-                          }`}
-                        >
-                          {docId === "lin" ? "林胡弘 醫師" : "余佳學 醫師"}
-                        </span>
-                      ))}
-                    </div>
+                    {nextStint && (
+                      <div className="flex flex-wrap gap-1">
+                        {nextStint.doctors.map((docId) => (
+                          <span
+                            key={docId}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white ${
+                              docId === "lin" ? "bg-[#244538]" : "bg-[#A85D38]"
+                            }`}
+                          >
+                            {docId === "lin" ? "林胡弘 醫師" : "余佳學 醫師"}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-2 text-lg font-bold text-[#1F2723]">
-                    {formatShortDate(nextStint.startDate)}
-                    {nextStint.startDate !== nextStint.endDate &&
-                      ` ～ ${formatShortDate(nextStint.endDate)}`}
+                  <div className="mt-2.5 text-xs font-semibold text-[#5F6A64]">
+                    {isClinicOpenPeriodNow
+                      ? "本次返台看診期間"
+                      : "下次返台看診期間"}
+                  </div>
+                  <div className="mt-0.5 text-lg font-bold text-[#1F2723]">
+                    {formatShortDate(nextReturnPeriod.startDate)}
+                    {nextReturnPeriod.startDate !== nextReturnPeriod.endDate &&
+                      ` ～ ${formatShortDate(nextReturnPeriod.endDate)}`}
                   </div>
                   <a
                     href="#schedule"
                     className="mt-3 inline-flex items-center text-xs font-semibold text-[#244538] underline-offset-4 hover:underline"
                   >
-                    查看完整月份日曆與各時段排班 →
+                    查看期間內每日早／午／晚診排班 →
                   </a>
                 </div>
               ) : (
-                <div className="mt-5 rounded-2xl bg-[#FAF7F2] p-4 text-sm text-[#5F6A64]">
-                  近期返台排班更新中，歡迎加入官方 LINE 接收最新開診通知。
+                <div className="mt-5 rounded-2xl border border-[#EACCB8] bg-[#FBF3EC] p-4 text-sm text-[#8A4725]">
+                  目前休診中，近期返台看診日期更新中，歡迎加入官方 LINE{" "}
+                  <strong>{config.contact.lineIdLabel}</strong> 接收最新開診通知。
                 </div>
               )}
 
@@ -318,6 +354,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
       {/* 3. Interactive Return Schedule Calendar & Timetable */}
       <ScheduleSection
         doctors={config.doctors}
+        returnPeriods={config.returnPeriods}
         schedules={config.schedules}
         todayStr={todayStr}
       />

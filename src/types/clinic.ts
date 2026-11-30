@@ -22,6 +22,13 @@ export interface ScheduleDay {
   note?: string;
 }
 
+export interface ReturnPeriod {
+  id: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  label?: string;
+}
+
 export type AnnouncementSeverity = "urgent" | "holiday" | "info";
 
 export interface AnnouncementConfig {
@@ -55,6 +62,7 @@ export interface ClinicContact {
 export interface ClinicConfig {
   announcement: AnnouncementConfig;
   doctors: DoctorProfile[];
+  returnPeriods: ReturnPeriod[];
   schedules: ScheduleDay[];
   contact: ClinicContact;
   updatedAt: string;

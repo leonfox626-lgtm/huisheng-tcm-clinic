@@ -41,6 +41,49 @@ export function addDaysToDate(dateStr: string, offsetDays: number): string {
 }
 
 /**
+ * Returns every date string (inclusive) between startDate and endDate (capped safely at 120 days).
+ */
+export function getDatesInRange(startDate: string, endDate: string): string[] {
+  if (!startDate || !endDate || startDate > endDate) return [];
+  const dates: string[] = [];
+  let cursor = startDate;
+  let safety = 0;
+  while (cursor <= endDate && safety < 120) {
+    dates.push(cursor);
+    cursor = addDaysToDate(cursor, 1);
+    safety += 1;
+  }
+  return dates;
+}
+
+/**
+ * Splits a date range into Monday-aligned week chunks (preserving only dates inside the range).
+ */
+export function splitRangeIntoWeeks(
+  startDate: string,
+  endDate: string,
+): Array<{ weekIndex: number; dates: string[] }> {
+  const allDates = getDatesInRange(startDate, endDate);
+  if (allDates.length === 0) return [];
+
+  const weeks: Array<{ weekIndex: number; dates: string[] }> = [];
+  let current: string[] = [];
+
+  for (const d of allDates) {
+    const { weekday } = parseDateParts(d);
+    if (weekday === 1 && current.length > 0) {
+      weeks.push({ weekIndex: weeks.length + 1, dates: current });
+      current = [];
+    }
+    current.push(d);
+  }
+  if (current.length > 0) {
+    weeks.push({ weekIndex: weeks.length + 1, dates: current });
+  }
+  return weeks;
+}
+
+/**
  * Returns the 7 dates (Mon..Sun) of the week containing `dateStr`.
  */
 export function getWeekDatesMondayStart(dateStr: string): string[] {

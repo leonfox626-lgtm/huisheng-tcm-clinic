@@ -15,18 +15,20 @@ import {
   formatShortDate,
   getDoctorsOnDay,
   getMonthCalendarCells,
-  groupIntoReturnStints,
   parseDateParts,
 } from "@/lib/date-utils";
+import { isDateInReturnPeriods } from "@/lib/normalize-config";
 import {
   SESSION_TIMES,
   type DoctorId,
   type DoctorProfile,
+  type ReturnPeriod,
   type ScheduleDay,
 } from "@/types/clinic";
 
 interface ScheduleSectionProps {
   doctors: DoctorProfile[];
+  returnPeriods: ReturnPeriod[];
   schedules: ScheduleDay[];
   todayStr: string;
 }
@@ -56,10 +58,17 @@ function getDoctorBadgeStyle(doctorId: DoctorId) {
 
 export default function ScheduleSection({
   doctors,
+  returnPeriods,
   schedules,
   todayStr,
 }: ScheduleSectionProps) {
   const initialYM = useMemo(() => {
+    const upcomingPeriod =
+      returnPeriods.find((p) => p.endDate >= todayStr) ?? returnPeriods[0];
+    if (upcomingPeriod) {
+      const { year, month } = parseDateParts(upcomingPeriod.startDate);
+      return { year, month };
+    }
     const upcoming = schedules.find((s) => s.date >= todayStr) ?? schedules[0];
     if (upcoming) {
       const { year, month } = parseDateParts(upcoming.date);
@@ -67,14 +76,17 @@ export default function ScheduleSection({
     }
     const { year, month } = parseDateParts(todayStr);
     return { year, month };
-  }, [schedules, todayStr]);
+  }, [returnPeriods, schedules, todayStr]);
 
   const [viewYear, setViewYear] = useState(initialYM.year);
   const [viewMonth, setViewMonth] = useState(initialYM.month);
   const [doctorFilter, setDoctorFilter] = useState<"all" | DoctorId>("all");
   const [viewMode, setViewMode] = useState<"both" | "calendar" | "list">("both");
   const [selectedDate, setSelectedDate] = useState<string | null>(
-    schedules.find((s) => s.date >= todayStr)?.date ?? schedules[0]?.date ?? null,
+    schedules.find((s) => s.date >= todayStr)?.date ??
+      returnPeriods[0]?.startDate ??
+      schedules[0]?.date ??
+      null,
   );
 
   const doctorMap = useMemo(() => {
@@ -83,10 +95,16 @@ export default function ScheduleSection({
     return map;
   }, [doctors]);
 
+  // Only allow schedules inside configured returnPeriods (outside = always 休診)
+  const inPeriodSchedules = useMemo<ScheduleDay[]>(() => {
+    if (returnPeriods.length === 0) return [];
+    return schedules.filter((s) => isDateInReturnPeriods(s.date, returnPeriods));
+  }, [schedules, returnPeriods]);
+
   // When filtering by a single doctor, mask out other doctor's slots cleanly
   const filteredSchedules = useMemo<ScheduleDay[]>(() => {
-    if (doctorFilter === "all") return schedules;
-    return schedules
+    if (doctorFilter === "all") return inPeriodSchedules;
+    return inPeriodSchedules
       .map((s) => ({
         ...s,
         slots: {
@@ -96,7 +114,7 @@ export default function ScheduleSection({
         },
       }))
       .filter((s) => getDoctorsOnDay(s).length > 0);
-  }, [schedules, doctorFilter]);
+  }, [inPeriodSchedules, doctorFilter]);
 
   const scheduleByDate = useMemo(() => {
     const map = new Map<string, ScheduleDay>();
@@ -104,10 +122,24 @@ export default function ScheduleSection({
     return map;
   }, [filteredSchedules]);
 
-  const stints = useMemo(
-    () => groupIntoReturnStints(filteredSchedules),
-    [filteredSchedules],
-  );
+  const stints = useMemo(() => {
+    return returnPeriods.map((period) => {
+      const days = filteredSchedules.filter(
+        (s) => s.date >= period.startDate && s.date <= period.endDate,
+      );
+      const docSet = new Set<DoctorId>();
+      for (const d of days) {
+        for (const id of getDoctorsOnDay(d)) docSet.add(id);
+      }
+      return {
+        id: period.id,
+        startDate: period.startDate,
+        endDate: period.endDate,
+        doctors: Array.from(docSet),
+        days,
+      };
+    });
+  }, [returnPeriods, filteredSchedules]);
 
   const calendarCells = useMemo(
     () => getMonthCalendarCells(viewYear, viewMonth),

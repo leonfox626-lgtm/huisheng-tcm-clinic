@@ -6,9 +6,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar as CalendarIcon,
+  CalendarRange,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Database,
   Download,
@@ -33,18 +32,20 @@ import {
 } from "@/lib/client-config";
 import {
   addDaysToDate,
-  formatMonthLabel,
   formatShortDate,
-  getMonthCalendarCells,
-  getWeekDatesMondayStart,
+  getDatesInRange,
   parseDateParts,
+  splitRangeIntoWeeks,
 } from "@/lib/date-utils";
-import { normalizeClinicConfigData } from "@/lib/normalize-config";
+import {
+  isDateInReturnPeriods,
+  normalizeClinicConfigData,
+} from "@/lib/normalize-config";
 import {
   SESSION_TIMES,
   type AnnouncementSeverity,
   type ClinicConfig,
-  type DoctorId,
+  type ReturnPeriod,
   type ScheduleDay,
   type SessionKey,
   type SlotAssignments,
@@ -56,8 +57,6 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = "announcement" | "schedule" | "contact" | "sync";
-
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
 const EMPTY_SLOTS: SlotAssignments = {
   morning: null,
@@ -78,6 +77,9 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
 
   const [config, setConfig] = useState<ClinicConfig>(defaultConfig);
   const [activeTab, setActiveTab] = useState<AdminTab>("schedule");
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(
+    defaultConfig.returnPeriods[0]?.id ?? "period-2026-12",
+  );
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{
@@ -85,11 +87,6 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
     text: string;
   } | null>(null);
 
-  // Calendar & Week editor state
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(12);
-  const [editingDate, setEditingDate] = useState<string>("2026-12-21");
-  const [repeatWeeksCount, setRepeatWeeksCount] = useState<number>(1);
   const [copiedJson, setCopiedJson] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -105,11 +102,8 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
         // ignore
       }
       setConfig(latest);
-      if (latest.schedules[0]) {
-        const { year, month } = parseDateParts(latest.schedules[0].date);
-        setCalYear(year);
-        setCalMonth(month);
-        setEditingDate(latest.schedules[0].date);
+      if (latest.returnPeriods[0]) {
+        setSelectedPeriodId(latest.returnPeriods[0].id);
       }
     });
     return () => {
@@ -212,35 +206,100 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
     }
   };
 
-  // Schedule helpers
+  // Active return period
+  const activePeriod: ReturnPeriod | null = useMemo(() => {
+    if (config.returnPeriods.length === 0) return null;
+    return (
+      config.returnPeriods.find((p) => p.id === selectedPeriodId) ??
+      config.returnPeriods[0]
+    );
+  }, [config.returnPeriods, selectedPeriodId]);
+
   const scheduleByDate = useMemo(() => {
     const map = new Map<string, ScheduleDay>();
     for (const s of config.schedules) map.set(s.date, s);
     return map;
   }, [config.schedules]);
 
-  const calendarCells = useMemo(
-    () => getMonthCalendarCells(calYear, calMonth),
-    [calYear, calMonth],
-  );
+  const activePeriodDates = useMemo(() => {
+    if (!activePeriod) return [];
+    return getDatesInRange(activePeriod.startDate, activePeriod.endDate);
+  }, [activePeriod]);
 
-  const activeWeekDates = useMemo(
-    () => getWeekDatesMondayStart(editingDate),
-    [editingDate],
-  );
+  const activePeriodWeeks = useMemo(() => {
+    if (!activePeriod) return [];
+    return splitRangeIntoWeeks(activePeriod.startDate, activePeriod.endDate);
+  }, [activePeriod]);
 
-  const repeatTargetStart = useMemo(
-    () => addDaysToDate(activeWeekDates[0], 7),
-    [activeWeekDates],
-  );
-  const repeatTargetEnd = useMemo(
-    () => addDaysToDate(activeWeekDates[6], 7 * repeatWeeksCount),
-    [activeWeekDates, repeatWeeksCount],
-  );
+  const updatePeriodRange = (
+    periodId: string,
+    field: "startDate" | "endDate",
+    value: string,
+  ) => {
+    if (!value) return;
+    updateConfig((prev) => {
+      const nextPeriods = prev.returnPeriods.map((p) => {
+        if (p.id !== periodId) return p;
+        const nextStart = field === "startDate" ? value : p.startDate;
+        let nextEnd = field === "endDate" ? value : p.endDate;
+        if (nextStart > nextEnd) {
+          nextEnd = nextStart;
+        }
+        return {
+          ...p,
+          startDate: nextStart,
+          endDate: nextEnd,
+          label: `${formatShortDate(nextStart).split("（")[0]} – ${formatShortDate(nextEnd).split("（")[0]} 返台看診檔期`,
+        };
+      });
 
-  const currentEditingEntry = scheduleByDate.get(editingDate) ?? null;
-  const currentEditingSlots: SlotAssignments =
-    currentEditingEntry?.slots ?? EMPTY_SLOTS;
+      // Automatically clear any schedules outside the configured return periods
+      const prunedSchedules = prev.schedules.filter((s) =>
+        isDateInReturnPeriods(s.date, nextPeriods),
+      );
+
+      return {
+        ...prev,
+        returnPeriods: nextPeriods,
+        schedules: prunedSchedules,
+      };
+    });
+  };
+
+  const handleAddReturnPeriod = () => {
+    const lastPeriod = config.returnPeriods[config.returnPeriods.length - 1];
+    const startDate = lastPeriod
+      ? addDaysToDate(lastPeriod.endDate, 14)
+      : "2026-12-21";
+    const endDate = addDaysToDate(startDate, 13);
+    const newId = `period-${Date.now()}`;
+    const newPeriod: ReturnPeriod = {
+      id: newId,
+      startDate,
+      endDate,
+      label: `${formatShortDate(startDate).split("（")[0]} – ${formatShortDate(endDate).split("（")[0]} 返台看診檔期`,
+    };
+    updateConfig((prev) => ({
+      ...prev,
+      returnPeriods: [...prev.returnPeriods, newPeriod],
+    }));
+    setSelectedPeriodId(newId);
+    showToast("success", "已新增下一波返台看診期間，請先設定起迄日期再調整診次。");
+  };
+
+  const handleDeletePeriod = (periodId: string) => {
+    updateConfig((prev) => {
+      const nextPeriods = prev.returnPeriods.filter((p) => p.id !== periodId);
+      const prunedSchedules = prev.schedules.filter((s) =>
+        isDateInReturnPeriods(s.date, nextPeriods),
+      );
+      return {
+        ...prev,
+        returnPeriods: nextPeriods,
+        schedules: prunedSchedules,
+      };
+    });
+  };
 
   const setDaySchedule = (
     dateStr: string,
@@ -290,47 +349,73 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
     );
   };
 
-  const jumpWeek = (deltaWeeks: number) => {
-    const nextDate = addDaysToDate(editingDate, deltaWeeks * 7);
-    setEditingDate(nextDate);
-    const { year, month } = parseDateParts(nextDate);
-    setCalYear(year);
-    setCalMonth(month);
-  };
-
-  const handleClearActiveWeek = () => {
-    const weekSet = new Set(activeWeekDates);
+  const handleClearPeriodSchedules = () => {
+    if (!activePeriod) return;
+    const rangeSet = new Set(activePeriodDates);
     updateConfig((prev) => ({
       ...prev,
-      schedules: prev.schedules.filter((s) => !weekSet.has(s.date)),
+      schedules: prev.schedules.filter((s) => !rangeSet.has(s.date)),
     }));
-    showToast("success", "已將本週所有時段清空為休診。");
+    showToast("success", "已清空此檔期內所有診次為休診。");
   };
 
-  const handleRepeatWeekForward = () => {
-    // Capture current week's Mon-Sun pattern (including empty/休診 days)
-    const weekPattern = activeWeekDates.map((dateStr) => {
-      const entry = scheduleByDate.get(dateStr);
-      return {
-        slots: entry ? { ...entry.slots } : { ...EMPTY_SLOTS },
-        note: entry?.note,
-      };
-    });
+  /**
+   * Copies a source week's weekday pattern (Mon..Sun) to either the next week
+   * or all remaining weeks strictly within the activePeriod's endDate.
+   */
+  const handleRepeatWeekWithinPeriod = (
+    sourceWeekIndex: number,
+    mode: "next-only" | "all-remaining",
+  ) => {
+    if (!activePeriod) return;
+    const sourceWeek = activePeriodWeeks.find(
+      (w) => w.weekIndex === sourceWeekIndex,
+    );
+    if (!sourceWeek) return;
 
-    const hasAnySlotInWeek = weekPattern.some((d) => hasAnyAssignedSlot(d.slots));
-    if (!hasAnySlotInWeek) {
-      showToast("error", "本週目前全部都是休診空白，請先在上方排好本週診次再套用至下週。");
+    // Map weekday (0..6) -> slots from sourceWeek
+    const patternByWeekday = new Map<
+      number,
+      { slots: SlotAssignments; note?: string }
+    >();
+    let hasAnySlot = false;
+    for (const d of sourceWeek.dates) {
+      const { weekday } = parseDateParts(d);
+      const entry = scheduleByDate.get(d);
+      const slots = entry ? { ...entry.slots } : { ...EMPTY_SLOTS };
+      if (hasAnyAssignedSlot(slots)) hasAnySlot = true;
+      patternByWeekday.set(weekday, { slots, note: entry?.note });
+    }
+
+    if (!hasAnySlot) {
+      showToast(
+        "error",
+        `第 ${sourceWeekIndex} 週目前全部都是休診，請先排好診次再依此類推。`,
+      );
       return;
     }
 
+    const targetWeeks =
+      mode === "next-only"
+        ? activePeriodWeeks.filter((w) => w.weekIndex === sourceWeekIndex + 1)
+        : activePeriodWeeks.filter((w) => w.weekIndex > sourceWeekIndex);
+
+    if (targetWeeks.length === 0) {
+      showToast("error", "此檔期後方已無其他週次可套用。");
+      return;
+    }
+
+    let updatedCount = 0;
     updateConfig((prev) => {
       const map = new Map<string, ScheduleDay>();
       for (const s of prev.schedules) map.set(s.date, s);
 
-      for (let w = 1; w <= repeatWeeksCount; w++) {
-        for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
-          const targetDate = addDaysToDate(activeWeekDates[dayIdx], w * 7);
-          const source = weekPattern[dayIdx];
+      for (const tw of targetWeeks) {
+        for (const targetDate of tw.dates) {
+          const { weekday } = parseDateParts(targetDate);
+          const source = patternByWeekday.get(weekday);
+          if (!source) continue;
+          updatedCount += 1;
           if (hasAnyAssignedSlot(source.slots)) {
             map.set(targetDate, {
               date: targetDate,
@@ -338,7 +423,6 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
               note: source.note,
             });
           } else {
-            // Unfilled slots stay empty / 休診
             map.delete(targetDate);
           }
         }
@@ -352,12 +436,11 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
       };
     });
 
-    const { year, month } = parseDateParts(repeatTargetStart);
-    setCalYear(year);
-    setCalMonth(month);
     showToast(
       "success",
-      `已將本週排班依此類推套用至下 ${repeatWeeksCount} 週（${formatShortDate(repeatTargetStart)} — ${formatShortDate(repeatTargetEnd)}），記得按右上角「儲存設定」生效！`,
+      mode === "all-remaining"
+        ? `已將第 ${sourceWeekIndex} 週的班表依此類推套用至本檔期後續全部 ${targetWeeks.length} 週（共 ${updatedCount} 天，止於 ${formatShortDate(activePeriod.endDate)}），記得按「儲存設定」生效！`
+        : `已將第 ${sourceWeekIndex} 週班表套用至第 ${sourceWeekIndex + 1} 週（不超過 ${formatShortDate(activePeriod.endDate)}），記得按「儲存設定」生效！`,
     );
   };
 
@@ -393,7 +476,11 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
         showToast("error", "JSON 格式不正確，請確認為惠生中醫診所設定檔。");
         return;
       }
-      setConfig(normalizeClinicConfigData(parsed));
+      const normalized = normalizeClinicConfigData(parsed);
+      setConfig(normalized);
+      if (normalized.returnPeriods[0]) {
+        setSelectedPeriodId(normalized.returnPeriods[0].id);
+      }
       setDirty(true);
       showToast("success", "已匯入設定檔，請按「儲存設定」套用。");
     } catch {
@@ -406,8 +493,11 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
   const handleResetDefault = () => {
     clearLocalClinicConfig();
     setConfig(defaultConfig);
+    if (defaultConfig.returnPeriods[0]) {
+      setSelectedPeriodId(defaultConfig.returnPeriods[0].id);
+    }
     setDirty(true);
-    showToast("success", "已還原為系統初始範例設定，請按「儲存設定」確認。");
+    showToast("success", "已還原為系統初始設定（12/21–1/9），請按「儲存設定」確認。");
   };
 
   // Password Gate Screen
@@ -537,8 +627,8 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
         {/* Navigation Tabs */}
         <div className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-4 pb-2.5">
           {[
-            { id: "announcement" as const, label: "1. 休診公告", icon: AlertTriangle },
-            { id: "schedule" as const, label: "2. 返台排班", icon: CalendarIcon },
+            { id: "schedule" as const, label: "1. 返台排班", icon: CalendarIcon },
+            { id: "announcement" as const, label: "2. 休診公告", icon: AlertTriangle },
             { id: "contact" as const, label: "3. 連結與地址", icon: MapPin },
             { id: "sync" as const, label: "4. 同步與備份", icon: Database },
           ].map((tab) => {
@@ -579,7 +669,417 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
       )}
 
       <main className="mx-auto max-w-4xl px-4 py-6">
-        {/* TAB 1: Announcement Editor */}
+        {/* TAB 1 (Default): 2-Step Return Period & In-Range Schedule Editor */}
+        {activeTab === "schedule" && (
+          <div className="space-y-6">
+            {/* STEP 1: Define Return Consultation Date Range */}
+            <div className="rounded-3xl border-2 border-[#244538]/20 bg-white p-5 shadow-xs sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#244538] px-3 py-0.5 text-[11px] font-bold tracking-wider text-white">
+                    <CalendarRange className="h-3.5 w-3.5" />
+                    步驟一
+                  </span>
+                  <h2 className="font-serif-tc mt-2 text-lg font-bold text-[#1F2723] sm:text-xl">
+                    填寫返台看診日期區間（幾號到幾號）
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#5F6A64]">
+                    先設定這次回國看診的起迄日期，<strong>不在此期間內的所有日期將自動視為休診</strong>，不需要額外操作或調整。
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddReturnPeriod}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#C5DBD0] bg-[#E9F1ED] px-3 py-2 text-xs font-semibold text-[#1F4033] hover:brightness-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  新增下一波檔期
+                </button>
+              </div>
+
+              {config.returnPeriods.length === 0 ? (
+                <div className="mt-4 rounded-2xl border border-dashed border-[#D8CFC0] bg-[#FAF7F2] p-5 text-center text-xs text-[#6B756F]">
+                  目前未設定任何返台看診期間（全站將顯示「目前休診中」）。
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      onClick={handleAddReturnPeriod}
+                      className="rounded-xl bg-[#244538] px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      新增返台看診日期區間
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {config.returnPeriods.map((period, idx) => {
+                    const isSelected = activePeriod?.id === period.id;
+                    const daysCount = getDatesInRange(
+                      period.startDate,
+                      period.endDate,
+                    ).length;
+
+                    return (
+                      <div
+                        key={period.id}
+                        onClick={() => setSelectedPeriodId(period.id)}
+                        className={`cursor-pointer rounded-2xl border p-4 transition ${
+                          isSelected
+                            ? "border-[#244538] bg-[#F5F9F7] shadow-2xs"
+                            : "border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#C5DBD0]"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                isSelected
+                                  ? "bg-[#244538] text-white"
+                                  : "bg-[#E4DDD1] text-[#4E5953]"
+                              }`}
+                            >
+                              {config.returnPeriods.length > 1
+                                ? `第 ${idx + 1} 波返台檔期`
+                                : "本次返台看診期間"}
+                            </span>
+                            <span className="text-xs font-semibold text-[#244538]">
+                              共 {daysCount} 天
+                            </span>
+                          </div>
+
+                          {config.returnPeriods.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeletePeriod(period.id);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#FDF0F0] px-2.5 py-1 text-[11px] font-semibold text-[#992B2B]"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              刪除此檔期
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
+                              開始看診日期
+                            </label>
+                            <input
+                              type="date"
+                              value={period.startDate}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) =>
+                                updatePeriodRange(
+                                  period.id,
+                                  "startDate",
+                                  e.target.value,
+                                )
+                              }
+                              className="w-full rounded-xl border border-[#CFC7B9] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F2723] outline-none focus:border-[#244538]"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
+                              結束看診日期
+                            </label>
+                            <input
+                              type="date"
+                              value={period.endDate}
+                              min={period.startDate}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) =>
+                                updatePeriodRange(
+                                  period.id,
+                                  "endDate",
+                                  e.target.value,
+                                )
+                              }
+                              className="w-full rounded-xl border border-[#CFC7B9] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F2723] outline-none focus:border-[#244538]"
+                            />
+                          </div>
+                        </div>
+
+                        <p className="mt-2.5 text-xs text-[#5F6A64]">
+                          看診範圍：
+                          <strong className="text-[#1F2723]">
+                            {formatShortDate(period.startDate)} ～{" "}
+                            {formatShortDate(period.endDate)}
+                          </strong>
+                          （範圍外日期自動休診）
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* STEP 2: Edit ONLY the Dates Inside the Selected Return Period */}
+            {activePeriod && (
+              <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A85D38] px-3 py-0.5 text-[11px] font-bold tracking-wider text-white">
+                      步驟二
+                    </span>
+                    <h2 className="font-serif-tc mt-2 text-lg font-bold text-[#1F2723] sm:text-xl">
+                      調整期間內每日三診班表（
+                      {formatShortDate(activePeriod.startDate)} ～{" "}
+                      {formatShortDate(activePeriod.endDate)}）
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[#5F6A64]">
+                      下方<strong>只列出您設定的這段看診期間</strong>。每天的早／午／晚診可自由指定「林」或「余」，維持「休」即自動休診空白。
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleClearPeriodSchedules}
+                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-xl border border-[#EAC6C6] bg-[#FDF2F2] px-3 py-2 text-xs font-semibold text-[#992B2B]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    清空此期間為休診
+                  </button>
+                </div>
+
+                {/* One-Tap Repeat Week 1 to Rest of Period */}
+                {activePeriodWeeks.length > 1 && (
+                  <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#CFE0D6] bg-[#F2F8F5] p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="text-xs leading-relaxed text-[#1F4033]">
+                      <div className="flex items-center gap-1.5 font-bold">
+                        <Repeat className="h-4 w-4 text-[#244538]" />
+                        快速排班：下週依此類推（自動止於{" "}
+                        {formatShortDate(activePeriod.endDate)}）
+                      </div>
+                      <p className="mt-0.5 text-[#4E5953]">
+                        排好第 1 週後，按一下即可把週一～週日的早／午／晚診規則套用到本期間後續全部週次。
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRepeatWeekWithinPeriod(1, "all-remaining")
+                      }
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#244538] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B]"
+                    >
+                      <Repeat className="h-3.5 w-3.5" />
+                      第 1 週依此類推套用全檔期
+                    </button>
+                  </div>
+                )}
+
+                {/* Legend */}
+                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[#5F6A64]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block rounded bg-[#244538] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                      林
+                    </span>
+                    林胡弘 醫師
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block rounded bg-[#A85D38] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                      余
+                    </span>
+                    余佳學 醫師
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block rounded bg-[#EFEAE0] px-1.5 py-0.5 text-[11px] font-bold text-[#5F6A64]">
+                      休
+                    </span>
+                    該診次休診（空白）
+                  </span>
+                </div>
+
+                {/* Weeks strictly inside activePeriod */}
+                <div className="mt-5 space-y-6">
+                  {activePeriodWeeks.map((week) => {
+                    const hasNextWeek = week.weekIndex < activePeriodWeeks.length;
+                    return (
+                      <div
+                        key={week.weekIndex}
+                        className="rounded-2xl border border-[#E6DFD3] bg-[#FAF7F2]/70 p-3.5 sm:p-4"
+                      >
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFD3] pb-2.5">
+                          <div className="text-sm font-bold text-[#1F2723]">
+                            第 {week.weekIndex} 週：
+                            {formatShortDate(week.dates[0])}
+                            {week.dates.length > 1 &&
+                              ` — ${formatShortDate(week.dates[week.dates.length - 1])}`}
+                          </div>
+
+                          {hasNextWeek && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRepeatWeekWithinPeriod(
+                                  week.weekIndex,
+                                  "next-only",
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#C5DBD0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#244538] hover:bg-[#E9F1ED]"
+                            >
+                              <Repeat className="h-3 w-3" />
+                              套用到第 {week.weekIndex + 1} 週
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Desktop Header */}
+                        <div className="mb-2 hidden grid-cols-12 gap-2 px-3 text-xs font-semibold text-[#6B756F] md:grid">
+                          <div className="col-span-3">日期</div>
+                          <div className="col-span-3 text-center">
+                            早診 (09:00-12:00)
+                          </div>
+                          <div className="col-span-3 text-center">
+                            午診 (14:30-17:30)
+                          </div>
+                          <div className="col-span-3 text-center">
+                            晚診 (18:00-20:30)
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          {week.dates.map((dateStr) => {
+                            const entry = scheduleByDate.get(dateStr);
+                            const slots = entry?.slots ?? EMPTY_SLOTS;
+                            const { weekday } = parseDateParts(dateStr);
+                            const isOpen = hasAnyAssignedSlot(slots);
+
+                            return (
+                              <div
+                                key={dateStr}
+                                className={`rounded-2xl border p-3 transition ${
+                                  isOpen
+                                    ? "border-[#DFD6C7] bg-white"
+                                    : "border-[#EFEAE0] bg-[#FAF8F4]/70"
+                                }`}
+                              >
+                                <div className="grid grid-cols-1 gap-2 md:grid-cols-12 md:items-center">
+                                  <div className="flex items-center justify-between md:col-span-3">
+                                    <span
+                                      className={`text-sm font-bold ${
+                                        weekday === 0
+                                          ? "text-[#A85D38]"
+                                          : "text-[#1F2723]"
+                                      }`}
+                                    >
+                                      {formatShortDate(dateStr)}
+                                    </span>
+                                    <div className="flex items-center gap-1 md:hidden">
+                                      {isOpen && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setWholeDayDoctor(dateStr, null)
+                                          }
+                                          className="rounded-lg bg-[#FDF0F0] px-2 py-0.5 text-[11px] font-semibold text-[#992B2B]"
+                                        >
+                                          全休
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {SESSION_TIMES.map((s) => {
+                                    const assigned = slots[s.key];
+                                    return (
+                                      <div
+                                        key={s.key}
+                                        className="flex items-center justify-between gap-2 md:col-span-3 md:justify-center"
+                                      >
+                                        <span className="w-10 shrink-0 text-xs font-semibold text-[#5F6A64] md:hidden">
+                                          {s.label}
+                                        </span>
+                                        <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-1 md:w-full md:flex-none">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setSingleSlot(dateStr, s.key, null)
+                                            }
+                                            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                                              assigned === null
+                                                ? "bg-[#E6E0D5] text-[#4E5953]"
+                                                : "text-[#9AA39D] hover:bg-white"
+                                            }`}
+                                          >
+                                            休
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setSingleSlot(dateStr, s.key, "lin")
+                                            }
+                                            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                                              assigned === "lin"
+                                                ? "bg-[#244538] text-white shadow-2xs"
+                                                : "text-[#244538] hover:bg-[#E9F1ED]"
+                                            }`}
+                                          >
+                                            林
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setSingleSlot(dateStr, s.key, "yu")
+                                            }
+                                            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                                              assigned === "yu"
+                                                ? "bg-[#A85D38] text-white shadow-2xs"
+                                                : "text-[#8A4725] hover:bg-[#FBF0E8]"
+                                            }`}
+                                          >
+                                            余
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+
+                                {isOpen && (
+                                  <div className="mt-2 flex items-center gap-2">
+                                    <input
+                                      type="text"
+                                      value={entry?.note ?? ""}
+                                      onChange={(e) =>
+                                        setDaySchedule(
+                                          dateStr,
+                                          slots,
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder="當日備註（選填，例如：返台首日、晚診休診）"
+                                      className="flex-1 rounded-xl border border-[#EAE3D7] bg-[#FAF7F2] px-3 py-1.5 text-xs outline-none focus:border-[#244538] focus:bg-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setWholeDayDoctor(dateStr, null)
+                                      }
+                                      className="hidden shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium text-[#8B948E] hover:bg-[#FDF0F0] hover:text-[#992B2B] md:inline-block"
+                                    >
+                                      設為全休
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: Announcement Editor */}
         {activeTab === "announcement" && (
           <div className="space-y-5">
             <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
@@ -635,7 +1135,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                           severity: "urgent",
                           title: "【颱風緊急休診公告】",
                           message:
-                            "因應颱風來襲，新竹市政府宣布停止上班上課，本診所今日同步休診一天，已預約病患請留意官方 LINE 後續改約通知，外出請注意安全。",
+                            "因應颱風來襲，新竹市政府宣布停止上班上課，本診所今日同步休診一天，已預約病患請留意官方 LINE @666tglnf 後續通知，外出請注意安全。",
                           updatedAt: new Date().toISOString(),
                         },
                       }))
@@ -797,485 +1297,6 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* TAB 2: Flexible Per-Slot Weekly & Monthly Schedule Editor */}
-        {activeTab === "schedule" && (
-          <div className="space-y-6">
-            {/* 1. Weekly Matrix Editor + Repeat to Next Weeks */}
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="font-serif-tc text-lg font-bold text-[#1F2723]">
-                    本週排班表（每日早／午／晚診自由指定醫師）
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#6B756F]">
-                    可直接設定「週一早診余、午診林；週二早診林、晚診余」等任意組合，未選取（休）自動為休診空白。
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1.5 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => jumpWeek(-1)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#E6DFD3] px-2.5 py-1.5 text-xs font-semibold text-[#4E5953] hover:bg-[#FAF7F2]"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    上一週
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => jumpWeek(1)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#E6DFD3] px-2.5 py-1.5 text-xs font-semibold text-[#4E5953] hover:bg-[#FAF7F2]"
-                  >
-                    下一週
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Active Week Range Banner */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F4EFE6] px-4 py-2.5 text-xs">
-                <div className="font-bold text-[#1F2723]">
-                  目前編輯週次：{formatShortDate(activeWeekDates[0])} —{" "}
-                  {formatShortDate(activeWeekDates[6])}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClearActiveWeek}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#992B2B] hover:bg-[#FDF0F0]"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  清空本週為休診
-                </button>
-              </div>
-
-              {/* Weekly 7-Day x 3-Session Matrix */}
-              <div className="mt-4 space-y-2">
-                {/* Desktop Column Headers */}
-                <div className="hidden grid-cols-12 gap-2 px-3 text-xs font-semibold text-[#6B756F] md:grid">
-                  <div className="col-span-3">日期</div>
-                  <div className="col-span-3 text-center">早診 (09:00-12:00)</div>
-                  <div className="col-span-3 text-center">午診 (14:30-17:30)</div>
-                  <div className="col-span-3 text-center">晚診 (18:00-20:30)</div>
-                </div>
-
-                {activeWeekDates.map((dateStr) => {
-                  const entry = scheduleByDate.get(dateStr);
-                  const slots = entry?.slots ?? EMPTY_SLOTS;
-                  const isFocused = editingDate === dateStr;
-                  const { weekday } = parseDateParts(dateStr);
-                  return (
-                    <div
-                      key={dateStr}
-                      onClick={() => setEditingDate(dateStr)}
-                      className={`grid grid-cols-1 gap-2 rounded-2xl border p-3 transition md:grid-cols-12 md:items-center ${
-                        isFocused
-                          ? "border-[#244538]/60 bg-[#FCFBF8] shadow-2xs"
-                          : "border-[#EFEAE0] bg-[#FAF7F2]/60 hover:border-[#DCD3C4]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between md:col-span-3">
-                        <span
-                          className={`text-sm font-bold ${
-                            weekday === 0
-                              ? "text-[#A85D38]"
-                              : "text-[#1F2723]"
-                          }`}
-                        >
-                          {formatShortDate(dateStr)}
-                        </span>
-                        {hasAnyAssignedSlot(slots) && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setWholeDayDoctor(dateStr, null);
-                            }}
-                            className="rounded-lg px-2 py-0.5 text-[11px] font-medium text-[#8B948E] hover:bg-[#FDF0F0] hover:text-[#992B2B]"
-                          >
-                            清空
-                          </button>
-                        )}
-                      </div>
-
-                      {SESSION_TIMES.map((s) => {
-                        const assigned = slots[s.key];
-                        return (
-                          <div
-                            key={s.key}
-                            className="flex items-center justify-between gap-2 md:col-span-3 md:justify-center"
-                          >
-                            <span className="w-10 shrink-0 text-xs font-semibold text-[#5F6A64] md:hidden">
-                              {s.label}
-                            </span>
-                            <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-[#E6DFD3] bg-white p-1 md:flex-none md:w-full">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSingleSlot(dateStr, s.key, null);
-                                }}
-                                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                                  assigned === null
-                                    ? "bg-[#EFEAE0] text-[#5F6A64]"
-                                    : "text-[#A0A8A3] hover:bg-[#FAF7F2]"
-                                }`}
-                              >
-                                休
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSingleSlot(dateStr, s.key, "lin");
-                                }}
-                                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                                  assigned === "lin"
-                                    ? "bg-[#244538] text-white shadow-2xs"
-                                    : "text-[#244538] hover:bg-[#E9F1ED]"
-                                }`}
-                              >
-                                林
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSingleSlot(dateStr, s.key, "yu");
-                                }}
-                                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                                  assigned === "yu"
-                                    ? "bg-[#A85D38] text-white shadow-2xs"
-                                    : "text-[#8A4725] hover:bg-[#FBF0E8]"
-                                }`}
-                              >
-                                余
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Repeat Week Forward Box (下週依此類推) */}
-              <div className="mt-5 rounded-2xl border border-[#CFE0D6] bg-[#F2F8F5] p-4">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#1F4033]">
-                  <Repeat className="h-4 w-4 text-[#244538]" />
-                  下週依此類推（自動套用本週班表）
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#4E5953]">
-                  將上方本週（{formatShortDate(activeWeekDates[0])} —{" "}
-                  {formatShortDate(activeWeekDates[6])}）每天的早／午／晚診安排（含空白休診），一鍵往後依此類推複製：
-                </p>
-
-                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {[1, 2, 3, 4].map((w) => (
-                      <button
-                        key={w}
-                        type="button"
-                        onClick={() => setRepeatWeeksCount(w)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          repeatWeeksCount === w
-                            ? "border-[#244538] bg-[#244538] text-white"
-                            : "border-[#C5DBD0] bg-white text-[#244538] hover:bg-[#E9F1ED]"
-                        }`}
-                      >
-                        下 {w} 週
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleRepeatWeekForward}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#244538] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B]"
-                  >
-                    <Repeat className="h-3.5 w-3.5" />
-                    套用至 {formatShortDate(repeatTargetStart)} —{" "}
-                    {formatShortDate(repeatTargetEnd)}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Monthly Calendar Overview + Fine-Grained Single-Day Editor */}
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-serif-tc text-lg font-bold text-[#1F2723]">
-                    月份總覽與單日微調：{formatMonthLabel(calYear, calMonth)}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[#6B756F]">
-                    點擊月曆任一天可編輯該日三個診次與備註，並同步切換上方週次排班表。
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (calMonth === 1) {
-                        setCalYear((y) => y - 1);
-                        setCalMonth(12);
-                      } else {
-                        setCalMonth((m) => m - 1);
-                      }
-                    }}
-                    className="rounded-xl border border-[#E6DFD3] p-2 hover:bg-[#FAF7F2]"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (calMonth === 12) {
-                        setCalYear((y) => y + 1);
-                        setCalMonth(1);
-                      } else {
-                        setCalMonth((m) => m + 1);
-                      }
-                    }}
-                    className="rounded-xl border border-[#E6DFD3] p-2 hover:bg-[#FAF7F2]"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-3 grid grid-cols-7 text-center text-xs font-semibold text-[#76807A]">
-                {WEEKDAYS.map((w) => (
-                  <div key={w} className="py-1.5">
-                    {w}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-1">
-                {calendarCells.map((cell) => {
-                  const entry = scheduleByDate.get(cell.date);
-                  const isSelected = editingDate === cell.date;
-                  const activeSlots = entry
-                    ? SESSION_TIMES.map((s) => ({
-                        key: s.key,
-                        shortLabel: s.label.slice(0, 1),
-                        docId: entry.slots[s.key],
-                      })).filter((x) => x.docId !== null)
-                    : [];
-
-                  return (
-                    <button
-                      key={cell.date}
-                      type="button"
-                      onClick={() => setEditingDate(cell.date)}
-                      className={`flex min-h-[68px] flex-col items-start justify-between rounded-xl border p-1 text-left text-xs transition sm:min-h-[76px] sm:p-1.5 ${
-                        !cell.inMonth
-                          ? "border-transparent bg-[#FAF8F4] text-[#C0BAB0]"
-                          : activeSlots.length > 0
-                            ? "border-[#DCD3C4] bg-[#FCFBF8] text-[#1F2723]"
-                            : "border-[#EFEAE0] bg-white text-[#4E5953]"
-                      } ${isSelected ? "ring-2 ring-[#244538]" : ""}`}
-                    >
-                      <span className="font-bold">{cell.day}</span>
-                      {activeSlots.length > 0 ? (
-                        <div className="mt-0.5 flex w-full flex-col gap-0.5">
-                          {activeSlots.map((slot) => (
-                            <span
-                              key={slot.key}
-                              className={`block truncate rounded px-1 py-0.5 text-[10px] leading-none font-semibold text-white ${
-                                slot.docId === "lin"
-                                  ? "bg-[#244538]"
-                                  : "bg-[#A85D38]"
-                              }`}
-                            >
-                              {slot.shortLabel}
-                              {slot.docId === "lin" ? "林" : "余"}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        cell.inMonth && (
-                          <span className="text-[10px] text-[#C5BFB3]">休</span>
-                        )
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Upgraded Single-Day Per-Slot Editor */}
-              <div className="mt-5 rounded-2xl border border-[#E6DFD3] bg-[#FAF7F2] p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFD3] pb-3">
-                  <div className="text-sm font-bold text-[#1F2723]">
-                    編輯日期：{editingDate}（週
-                    {parseDateParts(editingDate).weekdayZh}）
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setWholeDayDoctor(editingDate, "lin")}
-                      className="rounded-lg border border-[#C5DBD0] bg-[#E9F1ED] px-2.5 py-1 text-[11px] font-semibold text-[#1F4033] hover:brightness-95"
-                    >
-                      全天林醫師
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWholeDayDoctor(editingDate, "yu")}
-                      className="rounded-lg border border-[#EACCB8] bg-[#FBF0E8] px-2.5 py-1 text-[11px] font-semibold text-[#8A4725] hover:brightness-95"
-                    >
-                      全天余醫師
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWholeDayDoctor(editingDate, null)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#FDF0F0] px-2.5 py-1 text-[11px] font-semibold text-[#992B2B]"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      全天休診
-                    </button>
-                  </div>
-                </div>
-
-                {/* Independent Doctor Picker for Morning / Afternoon / Evening */}
-                <div className="mt-3 space-y-2.5">
-                  {SESSION_TIMES.map((s) => {
-                    const assigned = currentEditingSlots[s.key];
-                    return (
-                      <div
-                        key={s.key}
-                        className="flex flex-col gap-2 rounded-xl border border-[#EAE3D7] bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div>
-                          <span className="text-sm font-bold text-[#1F2723]">
-                            {s.label}
-                          </span>
-                          <span className="ml-2 font-mono text-xs text-[#76807A]">
-                            {s.time}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5 sm:w-80">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSingleSlot(editingDate, s.key, "lin")
-                            }
-                            className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                              assigned === "lin"
-                                ? "border-[#244538] bg-[#244538] text-white"
-                                : "border-[#DDD5C7] bg-[#FAF7F2] text-[#244538] hover:bg-[#E9F1ED]"
-                            }`}
-                          >
-                            林胡弘 醫師
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSingleSlot(editingDate, s.key, "yu")
-                            }
-                            className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                              assigned === "yu"
-                                ? "border-[#A85D38] bg-[#A85D38] text-white"
-                                : "border-[#DDD5C7] bg-[#FAF7F2] text-[#8A4725] hover:bg-[#FBF0E8]"
-                            }`}
-                          >
-                            余佳學 醫師
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSingleSlot(editingDate, s.key, null)
-                            }
-                            className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                              assigned === null
-                                ? "border-[#6B756F] bg-[#6B756F] text-white"
-                                : "border-[#DDD5C7] bg-[#FAF7F2] text-[#6B756F] hover:bg-[#EFEAE0]"
-                            }`}
-                          >
-                            休診（空白）
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {hasAnyAssignedSlot(currentEditingSlots) && (
-                  <input
-                    type="text"
-                    value={currentEditingEntry?.note ?? ""}
-                    onChange={(e) =>
-                      setDaySchedule(
-                        editingDate,
-                        currentEditingSlots,
-                        e.target.value,
-                      )
-                    }
-                    placeholder="當日備註（選填，例如：返台首日、現場掛號提醒）"
-                    className="mt-3 w-full rounded-xl border border-[#DDD5C7] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#244538]"
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* 3. All Scheduled Dates Summary */}
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
-              <h3 className="font-serif-tc text-base font-bold text-[#1F2723]">
-                已排定看診日期總覽（共 {config.schedules.length} 日）
-              </h3>
-              <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
-                {config.schedules.map((item) => (
-                  <div
-                    key={item.date}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[#EFEAE0] bg-[#FAF7F2] px-3.5 py-2.5 text-xs"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const { year, month } = parseDateParts(item.date);
-                        setCalYear(year);
-                        setCalMonth(month);
-                        setEditingDate(item.date);
-                      }}
-                      className="flex flex-1 flex-wrap items-center gap-2 text-left"
-                    >
-                      <span className="font-bold text-[#1F2723]">
-                        {item.date} {formatShortDate(item.date).slice(-3)}
-                      </span>
-                      {SESSION_TIMES.map((s) => {
-                        const docId: DoctorId | null = item.slots[s.key];
-                        if (!docId) return null;
-                        return (
-                          <span
-                            key={s.key}
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
-                              docId === "lin" ? "bg-[#244538]" : "bg-[#A85D38]"
-                            }`}
-                          >
-                            {s.label.slice(0, 1)}：
-                            {docId === "lin" ? "林" : "余"}
-                          </span>
-                        );
-                      })}
-                      {item.note && (
-                        <span className="text-[#8A4725]">({item.note})</span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWholeDayDoctor(item.date, null)}
-                      aria-label="刪除此日排班"
-                      className="rounded-lg p-1.5 text-[#992B2B] hover:bg-[#FDF0F0]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* TAB 3: Contact, Links, Address & Parking */}
         {activeTab === "contact" && (
           <div className="space-y-5">
@@ -1298,7 +1319,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                         contact: { ...prev.contact, bookingUrl: e.target.value },
                       }))
                     }
-                    placeholder="https://... 或 #booking"
+                    placeholder="https://..."
                     className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
                   />
                 </div>
@@ -1380,7 +1401,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
-                    Google 地圖定位關鍵字（例如：新竹市北區中正路XX號 或 惠生中醫診所 新竹）
+                    Google 地圖定位關鍵字
                   </label>
                   <input
                     type="text"
