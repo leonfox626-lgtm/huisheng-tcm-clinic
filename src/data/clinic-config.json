@@ -1,0 +1,147 @@
+{
+  "announcement": {
+    "enabled": true,
+    "severity": "holiday",
+    "title": "【休診與返台看診公告（範例）】國定假日與颱風停診提醒",
+    "message": "12/25（五）及 1/1（五）元旦休診；若遇颱風期間，依新竹市政府公告停班停課同步休診。本則為範例公告，醫師可隨時登入 /admin 後台一鍵修改或關閉。",
+    "updatedAt": "2026-11-30T11:00:00+08:00"
+  },
+  "doctors": [
+    {
+      "id": "lin",
+      "name": "林胡弘 醫師",
+      "title": "主治醫師・海外定期返台駐診",
+      "specialty": "內科體質調理、婦兒調理、睡眠與自律神經調養、傷科針灸",
+      "note": "每月定期返台看診 1～2 週，看診時間與余佳學醫師錯開，不重疊。",
+      "accent": "sage"
+    },
+    {
+      "id": "yu",
+      "name": "余佳學 醫師",
+      "title": "主治醫師・海外定期返台駐診",
+      "specialty": "筋骨酸痛針灸、腸胃肝膽調理、過敏體質改善、慢性疲勞調理",
+      "note": "每月定期返台看診 1～2 週，看診時間與林胡弘醫師錯開，不重疊。",
+      "accent": "amber"
+    }
+  ],
+  "schedules": [
+    {
+      "date": "2026-11-30",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true },
+      "note": "本週返台看診首日"
+    },
+    {
+      "date": "2026-12-01",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-02",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "note": "晚診休診"
+    },
+    {
+      "date": "2026-12-03",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-04",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-05",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "note": "週六僅早、午診"
+    },
+    {
+      "date": "2026-12-14",
+      "doctorId": "yu",
+      "slots": { "morning": false, "afternoon": true, "evening": true },
+      "note": "返台首日（午、晚診開始）"
+    },
+    {
+      "date": "2026-12-15",
+      "doctorId": "yu",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-16",
+      "doctorId": "yu",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-17",
+      "doctorId": "yu",
+      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "note": "晚診休診"
+    },
+    {
+      "date": "2026-12-18",
+      "doctorId": "yu",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-19",
+      "doctorId": "yu",
+      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "note": "週六僅早、午診"
+    },
+    {
+      "date": "2026-12-28",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true },
+      "note": "年底返台檔期"
+    },
+    {
+      "date": "2026-12-29",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-30",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": true }
+    },
+    {
+      "date": "2026-12-31",
+      "doctorId": "lin",
+      "slots": { "morning": true, "afternoon": true, "evening": false },
+      "note": "跨年夜晚診休診"
+    }
+  ],
+  "contact": {
+    "clinicName": "惠生中醫診所",
+    "subtitle": "溫潤調理・用心傾聽・新竹在地中醫人文診所",
+    "bookingUrl": "#booking",
+    "lineUrl": "#line-official",
+    "lineIdLabel": "@huisheng-tcm（可於後台修改）",
+    "phone": "03-521-8888",
+    "address": "新竹市北區（詳細門牌可於後台編輯）",
+    "addressNote": "近新竹市北區市中心，步行即可抵達周邊公有及民營停車場。",
+    "mapQuery": "新竹市北區",
+    "parkingNote": "診所周邊設有多處收費停車場與路邊停車格，建議就診前預留 5–10 分鐘停車。",
+    "parkingSpots": [
+      {
+        "name": "府後地下停車場",
+        "distance": "步行約 3–5 分鐘",
+        "detail": "新竹市北區府後街，室內車位充足，雨天就診最方便。"
+      },
+      {
+        "name": "北大路公有／民營停車場",
+        "distance": "步行約 4 分鐘",
+        "detail": "北大路沿線多處平面停車場，進出動線單純。"
+      },
+      {
+        "name": "周邊路邊收費停車格與機車格",
+        "distance": "步行約 1–2 分鐘",
+        "detail": "診所前及鄰近巷口備有機車停放區，行動不便長輩可先於門口下車。"
+      }
+    ]
+  },
+  "updatedAt": "2026-11-30T11:00:00+08:00"
+}

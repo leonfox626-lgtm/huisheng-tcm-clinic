@@ -1,36 +1,12 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 惠生中醫診所官方網站
 
-## Getting Started
+現代、溫暖且具備中醫人文質感的「惠生中醫診所」官方網站（Next.js 16 + React 19 + TypeScript + Tailwind CSS v4）。
 
-First, run the development server:
+## 主要功能
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **緊急／颱風／國定假日休診公告欄**：置頂醒目橫幅，有公告時顯示，關閉時自動隱藏。
+- **近期返台看診檔期表**：月份互動日曆＋門診時刻表，清晰區分林胡弘醫師與余佳學醫師不重疊的返台看診日期與早／午／晚診時段。
+- **看診時段與掛號規則說明**：早診 `09:00 - 12:00`、午診 `14:30 - 17:30`、晚診 `18:00 - 20:30`；無名額上限，採「1、2 號現場掛號，3、4 號預約掛號」兩號交替制。
+- **一鍵預約與聯絡按鈕**：線上預約掛號、官方 LINE、撥打診所電話（含手機版底部快捷列）。
+- **診所交通指引與停車資訊**：地址、周邊停車場清單與嵌入式 Google 地圖。
+- **醫師手機版後台管理 (`/admin`)**：預設密碼 `8888`（可透過環境變數 `ADMIN_PASSWORD` 覆寫），支援行動裝置即時調整公告、單日／批次排班、預約與聯絡連結，以及 JSON 匯出／匯入或透過 `GITHUB_TOKEN` + `GITHUB_REPO` 自動同步部署。

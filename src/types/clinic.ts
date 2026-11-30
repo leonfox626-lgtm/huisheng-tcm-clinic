@@ -1,0 +1,67 @@
+export type DoctorId = "lin" | "yu";
+
+export interface DoctorProfile {
+  id: DoctorId;
+  name: string;
+  title: string;
+  specialty: string;
+  note: string;
+  accent: "sage" | "amber";
+}
+
+export interface SlotAvailability {
+  morning: boolean;
+  afternoon: boolean;
+  evening: boolean;
+}
+
+export interface ScheduleDay {
+  date: string; // YYYY-MM-DD
+  doctorId: DoctorId;
+  slots: SlotAvailability;
+  note?: string;
+}
+
+export type AnnouncementSeverity = "urgent" | "holiday" | "info";
+
+export interface AnnouncementConfig {
+  enabled: boolean;
+  severity: AnnouncementSeverity;
+  title: string;
+  message: string;
+  updatedAt: string;
+}
+
+export interface ParkingSpot {
+  name: string;
+  distance: string;
+  detail: string;
+}
+
+export interface ClinicContact {
+  clinicName: string;
+  subtitle: string;
+  bookingUrl: string;
+  lineUrl: string;
+  lineIdLabel: string;
+  phone: string;
+  address: string;
+  addressNote: string;
+  mapQuery: string;
+  parkingNote: string;
+  parkingSpots: ParkingSpot[];
+}
+
+export interface ClinicConfig {
+  announcement: AnnouncementConfig;
+  doctors: DoctorProfile[];
+  schedules: ScheduleDay[];
+  contact: ClinicContact;
+  updatedAt: string;
+}
+
+export const SESSION_TIMES = [
+  { key: "morning" as const, label: "早診", time: "09:00 - 12:00" },
+  { key: "afternoon" as const, label: "午診", time: "14:30 - 17:30" },
+  { key: "evening" as const, label: "晚診", time: "18:00 - 20:30" },
+];

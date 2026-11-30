@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-ivory: #faf7f2;
+  --bg-linen: #f3ede2;
+  --surface: #ffffff;
+  --ink-primary: #1f2723;
+  --ink-secondary: #4e5953;
+  --ink-muted: #76807a;
+  --pine: #244538;
+  --pine-light: #35604f;
+  --terracotta: #a85d38;
+  --terracotta-soft: #f7ece4;
+  --border-warm: #e6dfd3;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-background: var(--bg-ivory);
+  --color-foreground: var(--ink-primary);
+  --font-sans: var(--font-noto-sans), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-serif: var(--font-noto-serif), "Noto Serif TC", "Songti TC", serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-ivory);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+.font-serif-tc {
+  font-family: var(--font-serif);
+}
+
+/* Subtle traditional rice-paper texture accent */
+.bg-herbal-paper {
+  background-color: #faf7f2;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(36, 69, 56, 0.055) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(168, 93, 56, 0.065) 0%, transparent 40%),
+    radial-gradient(circle at 78% 82%, rgba(36, 69, 56, 0.04) 0%, transparent 45%);
 }
