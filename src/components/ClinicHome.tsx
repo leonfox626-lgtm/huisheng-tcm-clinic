@@ -697,11 +697,6 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                   <Car className="h-5 w-5 text-[#A85D38]" />
                   周邊停車資訊
                 </div>
-                {config.contact.parkingNote && (
-                  <p className="mt-2 text-xs leading-relaxed text-[#5F6A64]">
-                    {config.contact.parkingNote}
-                  </p>
-                )}
 
                 <div className="mt-4 space-y-3">
                   {config.contact.parkingSpots.map((spot, idx) => (
@@ -713,16 +708,22 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                         <span className="text-sm font-bold text-[#1F2723]">
                           {spot.name}
                         </span>
-                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#244538]">
+                        <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#244538]">
                           {spot.distance}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-[#5F6A64]">
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#5F6A64]">
                         {spot.detail}
                       </p>
                     </div>
                   ))}
                 </div>
+
+                {config.contact.parkingNote && (
+                  <p className="mt-4 text-xs leading-relaxed text-[#76807A]">
+                    {config.contact.parkingNote}
+                  </p>
+                )}
               </div>
             </div>
 

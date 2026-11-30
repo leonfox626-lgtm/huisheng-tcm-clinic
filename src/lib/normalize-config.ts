@@ -22,6 +22,23 @@ const OFFICIAL_BOOKING_URL =
 const OFFICIAL_LINE_URL = "https://line.me/R/ti/p/@666tglnf";
 const OFFICIAL_LINE_ID = "@666tglnf";
 
+const OFFICIAL_PARKING_NOTE =
+  "※ 以上兩處為鄰近平面停車場，地圖系統尚未標示名稱，建議直接導航至『惠生中醫診所』或上述地標旁停放。";
+const OFFICIAL_PARKING_SPOTS = [
+  {
+    name: "停車場 ①（延平路一段旁）",
+    distance: "步行約 1～2 分鐘",
+    detail:
+      "位於延平路一段與延平路一段 159 巷口旁空地（緊鄰「六扇門 plus 新竹延平店」旁），步行至診所約 1～2 分鐘。",
+  },
+  {
+    name: "停車場 ②（大鵬新城／凌雲街側）",
+    distance: "步行約 2 分鐘",
+    detail:
+      "位於大鵬新城社區旁、凌雲街與經國路／中和路口一帶空地（鄰近「吾點拌食／欣園早點」旁），過馬路步行至診所約 2 分鐘。",
+  },
+];
+
 const DEFAULT_RETURN_PERIODS: ReturnPeriod[] = [
   {
     id: "period-2026-12",
@@ -105,6 +122,14 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
     a.date.localeCompare(b.date),
   );
 
+  const hasLegacyParking =
+    Array.isArray(raw.contact?.parkingSpots) &&
+    raw.contact.parkingSpots.some(
+      (s) =>
+        s?.name?.includes("府後地下停車場") ||
+        s?.name?.includes("北大路公有"),
+    );
+
   const contact = raw.contact
     ? {
         ...raw.contact,
@@ -121,6 +146,12 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
           raw.contact.lineIdLabel.includes("@huisheng-tcm")
             ? OFFICIAL_LINE_ID
             : raw.contact.lineIdLabel,
+        parkingSpots: hasLegacyParking
+          ? OFFICIAL_PARKING_SPOTS
+          : raw.contact.parkingSpots,
+        parkingNote: hasLegacyParking
+          ? OFFICIAL_PARKING_NOTE
+          : raw.contact.parkingNote,
       }
     : raw.contact;
 
