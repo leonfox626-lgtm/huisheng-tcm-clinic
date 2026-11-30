@@ -114,9 +114,9 @@
   "contact": {
     "clinicName": "惠生中醫診所",
     "subtitle": "溫潤調理・用心傾聽・新竹在地中醫人文診所",
-    "bookingUrl": "#booking",
-    "lineUrl": "#line-official",
-    "lineIdLabel": "@huisheng-tcm（可於後台修改）",
+    "bookingUrl": "https://webreg.timing-pharmacy.com/MobileGO.aspx?code=3812041583",
+    "lineUrl": "https://line.me/R/ti/p/@666tglnf",
+    "lineIdLabel": "@666tglnf",
     "phone": "03-521-8888",
     "address": "新竹市北區（詳細門牌可於後台編輯）",
     "addressNote": "近新竹市北區市中心，步行即可抵達周邊公有及民營停車場。",
@@ -140,5 +140,5 @@
       }
     ]
   },
-  "updatedAt": "2026-11-30T19:00:00+08:00"
+  "updatedAt": "2026-11-30T19:25:00+08:00"
 }

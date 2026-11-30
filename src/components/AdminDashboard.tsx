@@ -1287,7 +1287,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
               <div className="mt-4 space-y-4">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
-                    線上預約掛號網址（預設 #booking，可填入外部掛號系統網址）
+                    線上預約掛號網址（點擊時將另開新分頁）
                   </label>
                   <input
                     type="text"

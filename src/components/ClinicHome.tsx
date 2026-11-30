@@ -376,8 +376,8 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 <div className="text-xs font-semibold text-[#1F4033]">
                   官方 LINE 預約與即時詢問
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#4E5953]">
-                  官方帳號：{config.contact.lineIdLabel}
+                <p className="mt-1 text-sm font-bold text-[#1F2723]">
+                  官方 LINE ID：{config.contact.lineIdLabel}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <a
@@ -404,23 +404,33 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             <div className="rounded-3xl border border-[#E6DFD3] bg-white p-6 shadow-xs lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif-tc text-xl font-bold text-[#1F2723]">
-                  掛號規則（無名額上限）
+                  掛號與看診規則說明
                 </h3>
                 <span className="rounded-full bg-[#244538] px-3 py-1 text-xs font-semibold text-white">
-                  無名額上限・安心就診
+                  無名額上限・預約優先
                 </span>
               </div>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#4E5953] sm:text-base">
-                為兼顧現場排隊與事前預約病患的權益，本診所不設掛號名額上限，號碼採
-                <strong className="text-[#1F2723]">
-                  「1、2 號現場掛號，3、4 號預約掛號，5、6 號現場掛號」
-                </strong>
-                兩號一組交替穿插方式看診，以此類推。
-              </p>
+              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[#4E5953] sm:text-base">
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9F1ED] text-xs font-bold text-[#244538]">
+                    1
+                  </span>
+                  <span>
+                    <strong className="text-[#1F2723]">無名額上限</strong>，採
+                    <strong className="text-[#1F2723]">
+                      「1、2 號現場掛號，3、4 號預約掛號，5、6 號現場掛號」
+                    </strong>
+                    以此類推。
+                  </span>
+                </li>
+                <li className="rounded-2xl border border-[#EACCB8] bg-[#FBF0E8] px-4 py-3 text-sm font-bold leading-relaxed text-[#8A4725] sm:text-[15px]">
+                  ★看診順序將以預約者優先，預約過號僅須等 2 至 3 位，請多加利用預約制度，以節省候診時間★
+                </li>
+              </ul>
 
               {/* Visual Number Sequence Illustration */}
-              <div className="mt-6 rounded-2xl border border-[#EFEAE0] bg-[#FAF7F2] p-4 sm:p-5">
+              <div className="mt-5 rounded-2xl border border-[#EFEAE0] bg-[#FAF7F2] p-4 sm:p-5">
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold text-[#5F6A64]">
                   <span>看診叫號順序示意（1～10 號，以此類推）</span>
                   <div className="flex items-center gap-3">
@@ -465,34 +475,23 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FCFBF9] p-4">
                 <div>
                   <div className="text-sm font-bold text-[#1F2723]">
-                    立即預約下一次看診
+                    立即線上預約，節省現場候診時間
                   </div>
                   <div className="mt-0.5 text-xs text-[#6B756F]">
-                    {isExternalBooking
-                      ? "點擊將前往線上預約掛號系統"
-                      : "線上預約連結可於 /admin 後台自由設定（目前為預設預約說明區）"}
+                    點擊將另開新分頁前往惠生中醫線上預約掛號系統
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {isExternalBooking ? (
-                    <a
-                      href={config.contact.bookingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B352B]"
-                    >
-                      前往預約系統
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  ) : (
-                    <a
-                      href={telHref}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B352B]"
-                    >
-                      <Phone className="h-4 w-4" />
-                      電話預約掛號
-                    </a>
-                  )}
+                  <a
+                    href={config.contact.bookingUrl || "#booking"}
+                    target={isExternalBooking ? "_blank" : undefined}
+                    rel={isExternalBooking ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B352B]"
+                  >
+                    <CalendarCheck className="h-4 w-4" />
+                    線上預約掛號
+                    {isExternalBooking && <ExternalLink className="h-4 w-4 opacity-85" />}
+                  </a>
                 </div>
               </div>
             </div>
@@ -625,6 +624,35 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                     )}
                   </button>
                 </div>
+
+                {/* Contact Phone & Official LINE ID */}
+                <div className="mt-4 space-y-2 border-t border-[#EFEAE0] pt-4 text-xs text-[#4E5953]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#76807A]">
+                      診所電話
+                    </span>
+                    <a
+                      href={telHref}
+                      className="font-mono text-sm font-bold text-[#1F2723] hover:text-[#244538]"
+                    >
+                      {config.contact.phone}
+                    </a>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#76807A]">
+                      官方 LINE ID
+                    </span>
+                    <a
+                      href={config.contact.lineUrl || "#line-official"}
+                      target={isExternalLine ? "_blank" : undefined}
+                      rel={isExternalLine ? "noopener noreferrer" : undefined}
+                      className="inline-flex items-center gap-1 font-mono text-sm font-bold text-[#059E45] hover:underline"
+                    >
+                      {config.contact.lineIdLabel}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
               </div>
 
               <div className="rounded-3xl border border-[#E6DFD3] bg-white p-6 shadow-xs">
@@ -684,7 +712,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
               {config.contact.clinicName}
             </div>
             <p className="mt-1 text-xs text-[#A9B3AD]">
-              {config.contact.address} ｜ 電話：{config.contact.phone}
+              {config.contact.address} ｜ 電話：{config.contact.phone} ｜ 官方 LINE ID：{config.contact.lineIdLabel}
             </p>
             <p className="mt-2 text-[11px] text-[#838E88]">
               © {todayStr.slice(0, 4)} {config.contact.clinicName}. All rights reserved.

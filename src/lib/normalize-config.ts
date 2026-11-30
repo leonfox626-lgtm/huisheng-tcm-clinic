@@ -20,6 +20,11 @@ function normalizeSlotValue(
   return null;
 }
 
+const OFFICIAL_BOOKING_URL =
+  "https://webreg.timing-pharmacy.com/MobileGO.aspx?code=3812041583";
+const OFFICIAL_LINE_URL = "https://line.me/R/ti/p/@666tglnf";
+const OFFICIAL_LINE_ID = "@666tglnf";
+
 /**
  * Normalizes and migrates both legacy (1 doctor per day) and new (1 doctor per slot)
  * schedule entries so existing saved data always upgrades seamlessly.
@@ -46,8 +51,29 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
     a.date.localeCompare(b.date),
   );
 
+  // Upgrade legacy placeholder links if still present in saved localStorage/configs
+  const contact = raw.contact
+    ? {
+        ...raw.contact,
+        bookingUrl:
+          !raw.contact.bookingUrl || raw.contact.bookingUrl === "#booking"
+            ? OFFICIAL_BOOKING_URL
+            : raw.contact.bookingUrl,
+        lineUrl:
+          !raw.contact.lineUrl || raw.contact.lineUrl === "#line-official"
+            ? OFFICIAL_LINE_URL
+            : raw.contact.lineUrl,
+        lineIdLabel:
+          !raw.contact.lineIdLabel ||
+          raw.contact.lineIdLabel.includes("@huisheng-tcm")
+            ? OFFICIAL_LINE_ID
+            : raw.contact.lineIdLabel,
+      }
+    : raw.contact;
+
   return {
     ...raw,
+    contact,
     schedules: sortedSchedules,
     updatedAt: raw.updatedAt || new Date().toISOString(),
   };
