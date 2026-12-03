@@ -34,6 +34,25 @@ interface ScheduleSectionProps {
 }
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+const MONTH_CHINESE = [
+  "",
+  "一月",
+  "二月",
+  "三月",
+  "四月",
+  "五月",
+  "六月",
+  "七月",
+  "八月",
+  "九月",
+  "十月",
+  "十一月",
+  "十二月",
+];
+
+function formatCompactMonth(year: number, month: number): string {
+  return `${year} ${MONTH_CHINESE[month] ?? `${month}月`}`;
+}
 
 function getDoctorBadgeStyle(doctorId: DoctorId) {
   if (doctorId === "lin") {
@@ -150,6 +169,32 @@ export default function ScheduleSection({
     const prefix = `${viewYear}-${String(viewMonth).padStart(2, "0")}-`;
     return filteredSchedules.filter((s) => s.date.startsWith(prefix));
   }, [filteredSchedules, viewYear, viewMonth]);
+
+  const prevYM = useMemo(
+    () =>
+      viewMonth === 1
+        ? { year: viewYear - 1, month: 12 }
+        : { year: viewYear, month: viewMonth - 1 },
+    [viewYear, viewMonth],
+  );
+
+  const nextYM = useMemo(
+    () =>
+      viewMonth === 12
+        ? { year: viewYear + 1, month: 1 }
+        : { year: viewYear, month: viewMonth + 1 },
+    [viewYear, viewMonth],
+  );
+
+  const prevHasSchedules = useMemo(() => {
+    const prefix = `${prevYM.year}-${String(prevYM.month).padStart(2, "0")}-`;
+    return filteredSchedules.some((s) => s.date.startsWith(prefix));
+  }, [filteredSchedules, prevYM]);
+
+  const nextHasSchedules = useMemo(() => {
+    const prefix = `${nextYM.year}-${String(nextYM.month).padStart(2, "0")}-`;
+    return filteredSchedules.some((s) => s.date.startsWith(prefix));
+  }, [filteredSchedules, nextYM]);
 
   const selectedSchedule = selectedDate
     ? scheduleByDate.get(selectedDate) ?? null
@@ -363,7 +408,7 @@ export default function ScheduleSection({
                 viewMode === "both" ? "lg:col-span-7" : ""
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif-tc text-xl font-bold text-[#1F2723]">
                   {formatMonthLabel(viewYear, viewMonth)}
                 </h3>
@@ -371,28 +416,30 @@ export default function ScheduleSection({
                   <button
                     type="button"
                     onClick={goPrevMonth}
-                    aria-label="上個月"
-                    className="rounded-xl border border-[#E6DFD3] p-2 text-[#4E5953] transition hover:bg-[#F4EFE6]"
+                    aria-label={`切換至 ${formatCompactMonth(prevYM.year, prevYM.month)}`}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs transition ${
+                      prevHasSchedules
+                        ? "border-[#244538]/35 bg-[#E9F1ED] font-semibold text-[#244538] hover:bg-[#DCEAE3]"
+                        : "border-[#E6DFD3] text-[#4E5953] hover:bg-[#F4EFE6]"
+                    }`}
                   >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewYear(initialYM.year);
-                      setViewMonth(initialYM.month);
-                    }}
-                    className="rounded-xl border border-[#E6DFD3] px-3 py-1.5 text-xs font-medium text-[#4E5953] transition hover:bg-[#F4EFE6]"
-                  >
-                    近期檔期
+                    <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                    {prevHasSchedules && (
+                      <span>{formatCompactMonth(prevYM.year, prevYM.month)}</span>
+                    )}
                   </button>
                   <button
                     type="button"
                     onClick={goNextMonth}
-                    aria-label="下個月"
-                    className="rounded-xl border border-[#E6DFD3] p-2 text-[#4E5953] transition hover:bg-[#F4EFE6]"
+                    aria-label={`切換至 ${formatCompactMonth(nextYM.year, nextYM.month)}`}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs transition ${
+                      nextHasSchedules
+                        ? "border-[#244538]/35 bg-[#E9F1ED] font-semibold text-[#244538] hover:bg-[#DCEAE3]"
+                        : "border-[#E6DFD3] font-medium text-[#4E5953] hover:bg-[#F4EFE6]"
+                    }`}
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <span>{formatCompactMonth(nextYM.year, nextYM.month)}</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                   </button>
                 </div>
               </div>

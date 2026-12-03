@@ -130,7 +130,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setAuthError(data.error || "密碼錯誤，預設密碼為 8888。");
+        setAuthError(data.error || "密碼錯誤，請重新輸入。");
         return;
       }
       setAuthedPin(pin);
@@ -524,7 +524,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#4E5953]">
-                管理密碼（預設：8888）
+                管理密碼
               </label>
               <div className="relative">
                 <input
