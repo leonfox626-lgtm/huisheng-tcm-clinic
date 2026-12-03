@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  GraduationCap,
   Info,
   MapPin,
   MessageCircle,
@@ -131,15 +133,20 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
       <header className="sticky top-0 z-40 border-b border-[#E6DFD3]/80 bg-[#FAF7F2]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#A85D38] bg-[#A85D38] font-serif-tc text-sm font-bold tracking-widest text-white shadow-xs">
-              惠生
-            </div>
+            <Image
+              src="/huisheng-logo.png"
+              alt="惠生中醫診所經典標誌"
+              width={48}
+              height={59}
+              priority
+              className="h-11 w-auto shrink-0 object-contain sm:h-12"
+            />
             <div>
               <div className="font-serif-tc text-lg font-bold tracking-wider text-[#1F2723] sm:text-xl">
                 {config.contact.clinicName}
               </div>
-              <div className="hidden text-[11px] text-[#66716B] sm:block">
-                {config.contact.subtitle}
+              <div className="hidden text-[11px] tracking-wide text-[#66716B] sm:block">
+                HUI-SHENG Chinese Medicine Clinic
               </div>
             </div>
           </a>
@@ -521,13 +528,13 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             </h2>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
             {config.doctors.map((doc) => {
               const isSage = doc.accent === "sage";
               return (
                 <div
                   key={doc.id}
-                  className="rounded-3xl border border-[#E6DFD3] bg-white p-6 shadow-xs sm:p-7"
+                  className="flex flex-col rounded-3xl border border-[#E6DFD3] bg-white p-6 shadow-xs sm:p-7"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -538,7 +545,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                       >
                         {doc.title}
                       </span>
-                      <h3 className="font-serif-tc mt-3 text-2xl font-bold text-[#1F2723]">
+                      <h3 className="font-serif-tc mt-3 text-2xl font-bold text-[#1F2723] sm:text-[26px]">
                         {doc.name}
                       </h3>
                     </div>
@@ -552,13 +559,79 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                       {doc.name.slice(0, 1)}
                     </div>
                   </div>
-                  <div className="mt-4 border-t border-[#EFEAE0] pt-4 text-sm leading-relaxed text-[#4E5953]">
-                    <div className="font-semibold text-[#1F2723]">主治項目</div>
-                    <p className="mt-1">{doc.specialty}</p>
-                    <p className="mt-3 rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 text-xs text-[#5F6A64]">
-                      {doc.note}
-                    </p>
+
+                  {/* Credentials / 學經歷 */}
+                  {doc.credentials && doc.credentials.length > 0 && (
+                    <div className="mt-5 border-t border-[#EFEAE0] pt-5">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#1F2723]">
+                        <GraduationCap
+                          className={`h-4 w-4 shrink-0 ${
+                            isSage ? "text-[#244538]" : "text-[#A85D38]"
+                          }`}
+                        />
+                        學經歷
+                      </div>
+                      <ul className="mt-3 grid gap-2 text-sm text-[#4E5953] sm:grid-cols-2">
+                        {doc.credentials.map((cred) => (
+                          <li
+                            key={cred}
+                            className="flex items-start gap-2 leading-snug"
+                          >
+                            <span
+                              className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                isSage ? "bg-[#244538]" : "bg-[#A85D38]"
+                              }`}
+                            />
+                            <span>{cred}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Categorized Specialties / 主治專長 */}
+                  <div className="mt-5 flex-1 border-t border-[#EFEAE0] pt-5">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#1F2723]">
+                      <Stethoscope
+                        className={`h-4 w-4 shrink-0 ${
+                          isSage ? "text-[#244538]" : "text-[#A85D38]"
+                        }`}
+                      />
+                      主治專長
+                    </div>
+
+                    {doc.specialtyGroups && doc.specialtyGroups.length > 0 ? (
+                      <div className="mt-3 space-y-3">
+                        {doc.specialtyGroups.map((group) => (
+                          <div
+                            key={group.department}
+                            className="rounded-2xl border border-[#EFEAE0] bg-[#FAF7F2]/85 p-4"
+                          >
+                            <div
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                isSage
+                                  ? "bg-[#E9F1ED] text-[#244538]"
+                                  : "bg-[#FBF0E8] text-[#A85D38]"
+                              }`}
+                            >
+                              {group.department}
+                            </div>
+                            <p className="mt-2 text-sm leading-relaxed text-[#3E4843]">
+                              {group.items}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm leading-relaxed text-[#4E5953]">
+                        {doc.specialty}
+                      </p>
+                    )}
                   </div>
+
+                  <p className="mt-5 rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 text-xs leading-relaxed text-[#5F6A64]">
+                    {doc.note}
+                  </p>
                 </div>
               );
             })}
@@ -717,16 +790,30 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
       {/* Footer */}
       <footer className="border-t border-[#E6DFD3] bg-[#1F2723] py-10 text-[#D7DDD9]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
-          <div>
-            <div className="font-serif-tc text-lg font-bold tracking-wider text-white">
-              {config.contact.clinicName}
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 rounded-2xl bg-[#FAF7F2] px-2.5 py-2 shadow-xs">
+              <Image
+                src="/huisheng-logo.png"
+                alt="惠生中醫診所經典標誌"
+                width={38}
+                height={47}
+                className="h-10 w-auto object-contain"
+              />
             </div>
-            <p className="mt-1 text-xs text-[#A9B3AD]">
-              {config.contact.address} ｜ 電話：{config.contact.phone} ｜ 官方 LINE ID：{config.contact.lineIdLabel}
-            </p>
-            <p className="mt-2 text-[11px] text-[#838E88]">
-              © {todayStr.slice(0, 4)} {config.contact.clinicName}. All rights reserved.
-            </p>
+            <div>
+              <div className="font-serif-tc text-lg font-bold tracking-wider text-white">
+                {config.contact.clinicName}
+              </div>
+              <div className="text-[11px] tracking-wide text-[#A9B3AD]">
+                HUI-SHENG Chinese Medicine Clinic
+              </div>
+              <p className="mt-1.5 text-xs text-[#A9B3AD]">
+                {config.contact.address} ｜ 電話：{config.contact.phone} ｜ 官方 LINE ID：{config.contact.lineIdLabel}
+              </p>
+              <p className="mt-2 text-[11px] text-[#838E88]">
+                © {todayStr.slice(0, 4)} {config.contact.clinicName}. All rights reserved.
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-4 text-xs">
             <a href="#schedule" className="hover:text-white">

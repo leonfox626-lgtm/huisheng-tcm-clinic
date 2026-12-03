@@ -1,6 +1,7 @@
 import type {
   ClinicConfig,
   DoctorId,
+  DoctorSpecialtyGroup,
   ReturnPeriod,
   ScheduleDay,
   SlotDoctor,
@@ -40,6 +41,70 @@ const OFFICIAL_PARKING_SPOTS = [
       "入口位於經國路上，「吾點拌食／欣園早點」對面（鄰近大鵬新城社區旁空地），過馬路步行至診所約 2 分鐘。",
   },
 ];
+
+const OFFICIAL_DOCTOR_PROFILES: Record<
+  DoctorId,
+  {
+    title: string;
+    specialty: string;
+    credentials: string[];
+    specialtyGroups: DoctorSpecialtyGroup[];
+    note: string;
+  }
+> = {
+  lin: {
+    title: "院長・海外定期返台駐診",
+    specialty: "內婦兒科體質調理、睡眠障礙、骨傷科筋骨酸痛與關節調理",
+    credentials: [
+      "中山醫學大學復健醫學系",
+      "中國醫藥大學後中醫學系",
+      "無相氣學研習中心助教",
+      "前中國附設醫院中醫部",
+      "前秀傳紀念醫院中醫部",
+      "芳瑞中醫診所主治醫師",
+    ],
+    specialtyGroups: [
+      {
+        department: "內婦兒科",
+        items:
+          "頭痛、糖尿病、高血壓、痛風、流行性感冒、久咳不癒、發燒、氣喘、鼻過敏、身高不足、胃腸脹氣、胃酸逆流、潰瘍、痔瘡、腹瀉、便秘、減肥、月經不調、痛經、不孕症、青春痘、皮膚病、睡眠障礙",
+      },
+      {
+        department: "骨傷科",
+        items:
+          "筋骨酸痛、關節炎、脊椎側彎、椎間盤突出、坐骨神經痛、足跟痛、五十肩、胸悶、各種扭挫傷",
+      },
+    ],
+    note: "每月定期返台駐診，實際早／午／晚診時段依上方返台看診期間公告。",
+  },
+  yu: {
+    title: "主治醫師・海外定期返台駐診",
+    specialty: "肝膽腸胃科、內兒科過敏與體質調理、婦產科與孕產月子調養",
+    credentials: [
+      "中國醫藥大學後中醫學系",
+      "無相氣學研習中心助教",
+      "中國附設醫院中醫師",
+      "秀傳紀念醫院中醫師",
+      "其玉中醫診所主治醫師",
+    ],
+    specialtyGroups: [
+      {
+        department: "肝膽腸胃科",
+        items: "急慢性肝炎、胃食道逆流、消化道潰瘍、便秘、腹瀉、腸胃不適",
+      },
+      {
+        department: "內兒科",
+        items:
+          "感冒、咳嗽、氣喘、過敏性鼻炎、青春痘、皮膚問題、自律神經失調、頭痛、失眠、心血管疾病、肥胖、體質調理、發育遲緩、營養諮詢",
+      },
+      {
+        department: "婦產科",
+        items: "月經失調、經痛、白帶、更年期障礙、不孕症、安胎、坐月子",
+      },
+    ],
+    note: "每月定期返台駐診，實際早／午／晚診時段依上方返台看診期間公告。",
+  },
+};
 
 const DEFAULT_RETURN_PERIODS: ReturnPeriod[] = [
   {
@@ -127,14 +192,39 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
   );
 
   const doctors = Array.isArray(raw.doctors)
-    ? raw.doctors.map((doc) => ({
-        ...doc,
-        specialty: doc.specialty
+    ? raw.doctors.map((doc) => {
+        const official = OFFICIAL_DOCTOR_PROFILES[doc.id];
+        const needsProfileUpgrade =
+          Boolean(official) &&
+          (!Array.isArray(doc.credentials) ||
+            doc.credentials.length === 0 ||
+            !Array.isArray(doc.specialtyGroups) ||
+            doc.specialtyGroups.length === 0);
+
+        const cleanSpecialty = (
+          needsProfileUpgrade && official ? official.specialty : doc.specialty
+        )
           .replace(/、?傷科針灸/g, "")
           .replace(/筋骨酸痛針灸、?/g, "")
           .replace(/、?針灸/g, "")
-          .replace(/^、|、$/g, ""),
-      }))
+          .replace(/^、|、$/g, "");
+
+        return {
+          ...doc,
+          title:
+            needsProfileUpgrade && official ? official.title : doc.title,
+          specialty: cleanSpecialty,
+          credentials:
+            needsProfileUpgrade && official
+              ? official.credentials
+              : doc.credentials,
+          specialtyGroups:
+            needsProfileUpgrade && official
+              ? official.specialtyGroups
+              : doc.specialtyGroups,
+          note: needsProfileUpgrade && official ? official.note : doc.note,
+        };
+      })
     : raw.doctors;
 
   const hasLegacyParking =

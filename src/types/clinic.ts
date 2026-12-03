@@ -1,11 +1,18 @@
 export type DoctorId = "lin" | "yu";
 export type SlotDoctor = DoctorId | null;
 
+export interface DoctorSpecialtyGroup {
+  department: string;
+  items: string;
+}
+
 export interface DoctorProfile {
   id: DoctorId;
   name: string;
   title: string;
   specialty: string;
+  credentials?: string[];
+  specialtyGroups?: DoctorSpecialtyGroup[];
   note: string;
   accent: "sage" | "amber";
 }

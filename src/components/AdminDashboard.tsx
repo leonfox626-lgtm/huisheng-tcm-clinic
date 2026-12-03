@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -14,7 +15,6 @@ import {
   Eye,
   EyeOff,
   Info,
-  Lock,
   LogOut,
   MapPin,
   Plus,
@@ -506,9 +506,13 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
       <div className="bg-herbal-paper flex min-h-screen flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm rounded-3xl border border-[#E6DFD3] bg-white p-7 shadow-lg shadow-[#244538]/5">
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#244538] text-white shadow-sm">
-              <Lock className="h-5 w-5" />
-            </div>
+            <Image
+              src="/huisheng-logo.png"
+              alt="惠生中醫診所經典標誌"
+              width={52}
+              height={64}
+              className="h-14 w-auto object-contain"
+            />
             <h1 className="font-serif-tc mt-4 text-2xl font-bold text-[#1F2723]">
               惠生中醫・醫師後台
             </h1>
