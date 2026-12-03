@@ -511,6 +511,9 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             <h2 className="font-serif-tc mt-3 text-2xl font-bold text-[#1F2723] sm:text-3xl">
               駐診醫師介紹
             </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#5F6A64] sm:text-base">
+              深耕中醫臨床近二十年，提供中醫全科整體調理；以下依常見就診需求整理重點項目，各類體質與不適皆歡迎預約看診。
+            </p>
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
