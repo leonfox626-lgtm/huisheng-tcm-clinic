@@ -56,8 +56,8 @@ export interface ClinicContact {
   clinicName: string;
   subtitle: string;
   bookingUrl: string;
-  lineUrl: string;
-  lineIdLabel: string;
+  lineUrl?: string;
+  lineIdLabel?: string;
   phone: string;
   address: string;
   addressNote: string;

@@ -1139,7 +1139,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                           severity: "urgent",
                           title: "【颱風緊急休診公告】",
                           message:
-                            "因應颱風來襲，新竹市政府宣布停止上班上課，本診所今日同步休診一天，已預約病患請留意官方 LINE @666tglnf 後續通知，外出請注意安全。",
+                            "因應颱風來襲，新竹市政府宣布停止上班上課，本診所今日同步休診一天，已預約病患請留意本網站後續公告，外出請注意安全。",
                           updatedAt: new Date().toISOString(),
                         },
                       }))
@@ -1306,7 +1306,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
           <div className="space-y-5">
             <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
               <h2 className="font-serif-tc text-lg font-bold text-[#1F2723]">
-                預約網址、官方 LINE、電話與地址
+                預約網址、電話與地址
               </h2>
 
               <div className="mt-4 space-y-4">
@@ -1326,45 +1326,6 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                     placeholder="https://..."
                     className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
                   />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
-                      官方 LINE 加入連結
-                    </label>
-                    <input
-                      type="text"
-                      value={config.contact.lineUrl}
-                      onChange={(e) =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          contact: { ...prev.contact, lineUrl: e.target.value },
-                        }))
-                      }
-                      placeholder="https://line.me/R/ti/p/@..."
-                      className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
-                      官方 LINE ID 顯示文字
-                    </label>
-                    <input
-                      type="text"
-                      value={config.contact.lineIdLabel}
-                      onChange={(e) =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          contact: {
-                            ...prev.contact,
-                            lineIdLabel: e.target.value,
-                          },
-                        }))
-                      }
-                      className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
-                    />
-                  </div>
                 </div>
 
                 <div>

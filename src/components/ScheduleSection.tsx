@@ -296,7 +296,7 @@ export default function ScheduleSection({
 
           {stints.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D8CFC0] bg-white/70 p-6 text-center text-sm text-[#5F6A64]">
-              目前尚未排定此篩選條件的返台看診日期，請留意官方 LINE 或稍後再查詢。
+              目前尚未排定此篩選條件的返台看診日期，請留意本網站最新公告或稍後再查詢。
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

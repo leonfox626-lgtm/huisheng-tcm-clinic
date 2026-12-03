@@ -14,7 +14,6 @@ import {
   GraduationCap,
   Info,
   MapPin,
-  MessageCircle,
   Navigation,
   Phone,
   ShieldCheck,
@@ -85,7 +84,6 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
         : "bg-[#244538] text-white";
 
   const isExternalBooking = /^https?:\/\//i.test(config.contact.bookingUrl);
-  const isExternalLine = /^https?:\/\//i.test(config.contact.lineUrl);
   const telHref = `tel:${config.contact.phone.replace(/[^0-9+]/g, "")}`;
   const mapQuery = encodeURIComponent(
     config.contact.mapQuery?.trim() || config.contact.address || "新竹市北區",
@@ -213,16 +211,6 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
               </a>
 
               <a
-                href={config.contact.lineUrl || "#line-official"}
-                target={isExternalLine ? "_blank" : undefined}
-                rel={isExternalLine ? "noopener noreferrer" : undefined}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#06B850] px-6 py-4 text-base font-semibold text-white shadow-md shadow-[#06B850]/15 transition hover:-translate-y-0.5 hover:bg-[#059E45]"
-              >
-                <MessageCircle className="h-5 w-5" />
-                加入官方 LINE
-              </a>
-
-              <a
                 href={telHref}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#244538]/25 bg-white px-6 py-4 text-base font-semibold text-[#1F2723] transition hover:-translate-y-0.5 hover:border-[#244538] hover:bg-[#F7F3EC]"
               >
@@ -306,8 +294,8 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 </div>
               ) : (
                 <div className="mt-5 rounded-2xl border border-[#EACCB8] bg-[#FBF3EC] p-4 text-sm text-[#8A4725]">
-                  目前休診中，近期返台看診日期更新中，歡迎加入官方 LINE{" "}
-                  <strong>{config.contact.lineIdLabel}</strong> 接收最新開診通知。
+                  目前休診中，近期返台看診日期更新中，請留意本網站最新開診公告，或致電診所{" "}
+                  <strong>{config.contact.phone}</strong> 洽詢。
                 </div>
               )}
 
@@ -394,32 +382,29 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 ))}
               </div>
 
-              <div
-                id="line-official"
-                className="mt-6 rounded-2xl border border-[#D8E7DE] bg-[#F3F9F5] p-4"
-              >
+              <div className="mt-6 rounded-2xl border border-[#D8E7DE] bg-[#F3F9F5] p-4">
                 <div className="text-xs font-semibold text-[#1F4033]">
-                  官方 LINE 預約與即時詢問
+                  診所電話預約與洽詢
                 </div>
-                <p className="mt-1 text-sm font-bold text-[#1F2723]">
-                  官方 LINE ID：{config.contact.lineIdLabel}
+                <p className="mt-1 font-mono text-base font-bold text-[#1F2723]">
+                  {config.contact.phone}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <a
-                    href={config.contact.lineUrl || "#line-official"}
-                    target={isExternalLine ? "_blank" : undefined}
-                    rel={isExternalLine ? "noopener noreferrer" : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#06B850] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#059E45]"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    加入官方 LINE
-                  </a>
-                  <a
                     href={telHref}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C5DBD0] bg-white px-4 py-2 text-xs font-semibold text-[#244538] transition hover:bg-[#E9F1ED]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1B352B]"
                   >
                     <Phone className="h-3.5 w-3.5" />
-                    {config.contact.phone}
+                    撥打診所電話
+                  </a>
+                  <a
+                    href={config.contact.bookingUrl || "#booking"}
+                    target={isExternalBooking ? "_blank" : undefined}
+                    rel={isExternalBooking ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C5DBD0] bg-white px-4 py-2 text-xs font-semibold text-[#244538] transition hover:bg-[#E9F1ED]"
+                  >
+                    <CalendarCheck className="h-3.5 w-3.5" />
+                    線上預約掛號
                   </a>
                 </div>
               </div>
@@ -707,8 +692,8 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                   </button>
                 </div>
 
-                {/* Contact Phone & Official LINE ID */}
-                <div className="mt-4 space-y-2 border-t border-[#EFEAE0] pt-4 text-xs text-[#4E5953]">
+                {/* Contact Phone */}
+                <div className="mt-4 border-t border-[#EFEAE0] pt-4 text-xs text-[#4E5953]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[#76807A]">
                       診所電話
@@ -718,20 +703,6 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                       className="font-mono text-sm font-bold text-[#1F2723] hover:text-[#244538]"
                     >
                       {config.contact.phone}
-                    </a>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#76807A]">
-                      官方 LINE ID
-                    </span>
-                    <a
-                      href={config.contact.lineUrl || "#line-official"}
-                      target={isExternalLine ? "_blank" : undefined}
-                      rel={isExternalLine ? "noopener noreferrer" : undefined}
-                      className="inline-flex items-center gap-1 font-mono text-sm font-bold text-[#059E45] hover:underline"
-                    >
-                      {config.contact.lineIdLabel}
-                      <ExternalLink className="h-3 w-3" />
                     </a>
                   </div>
                 </div>
@@ -808,7 +779,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                 HUI-SHENG Chinese Medicine Clinic
               </div>
               <p className="mt-1.5 text-xs text-[#A9B3AD]">
-                {config.contact.address} ｜ 電話：{config.contact.phone} ｜ 官方 LINE ID：{config.contact.lineIdLabel}
+                {config.contact.address} ｜ 電話：{config.contact.phone}
               </p>
               <p className="mt-2 text-[11px] text-[#838E88]">
                 © {todayStr.slice(0, 4)} {config.contact.clinicName}. All rights reserved.
@@ -831,31 +802,22 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* Mobile Sticky Bottom Quick Action Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DFD3] bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur-md md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
+        <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">
           <a
             href={config.contact.bookingUrl || "#booking"}
             target={isExternalBooking ? "_blank" : undefined}
             rel={isExternalBooking ? "noopener noreferrer" : undefined}
-            className="flex items-center justify-center gap-1 rounded-xl bg-[#244538] py-2.5 text-xs font-semibold text-white"
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#244538] py-2.5 text-xs font-semibold text-white"
           >
             <CalendarCheck className="h-4 w-4" />
-            線上預約
-          </a>
-          <a
-            href={config.contact.lineUrl || "#line-official"}
-            target={isExternalLine ? "_blank" : undefined}
-            rel={isExternalLine ? "noopener noreferrer" : undefined}
-            className="flex items-center justify-center gap-1 rounded-xl bg-[#06B850] py-2.5 text-xs font-semibold text-white"
-          >
-            <MessageCircle className="h-4 w-4" />
-            官方 LINE
+            線上預約掛號
           </a>
           <a
             href={telHref}
-            className="flex items-center justify-center gap-1 rounded-xl border border-[#244538]/25 bg-[#FAF7F2] py-2.5 text-xs font-semibold text-[#1F2723]"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#244538]/25 bg-[#FAF7F2] py-2.5 text-xs font-semibold text-[#1F2723]"
           >
             <Phone className="h-4 w-4 text-[#A85D38]" />
-            撥打電話
+            撥打診所電話
           </a>
         </div>
       </div>
