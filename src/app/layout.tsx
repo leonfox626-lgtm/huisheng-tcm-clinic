@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import "./globals.css";
 
@@ -16,10 +16,29 @@ const notoSerifTC = Noto_Serif_TC({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#244538",
+};
+
 export const metadata: Metadata = {
   title: "惠生中醫診所｜新竹市北區・林胡弘醫師・余佳學醫師返台門診資訊",
   description:
     "惠生中醫診所官方網站。查詢林胡弘醫師與余佳學醫師最新返台看診檔期、早午晚診時刻、現場與預約掛號規則、即時休診公告與新竹市北區交通停車資訊。",
+  applicationName: "惠生中醫",
+  appleWebApp: {
+    capable: true,
+    title: "惠生中醫",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: ["/icon-192.png"],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
