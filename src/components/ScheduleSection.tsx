@@ -154,6 +154,7 @@ export default function ScheduleSection({
         id: period.id,
         startDate: period.startDate,
         endDate: period.endDate,
+        label: period.label,
         doctors: Array.from(docSet),
         days,
       };
@@ -348,29 +349,44 @@ export default function ScheduleSection({
               {stints.map((stint) => {
                 const isActiveRange =
                   stint.startDate <= todayStr && stint.endDate >= todayStr;
+                const isPendingSchedule = stint.days.length === 0;
                 return (
                   <button
                     key={stint.id}
                     type="button"
                     onClick={() => jumpToDate(stint.startDate)}
-                    className="group flex flex-col items-start rounded-2xl border border-[#E2D9CA] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-[#244538]/40 hover:shadow-md"
+                    className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+                      isPendingSchedule
+                        ? "border-dashed border-[#D8C5B0] bg-[#FDFBF7] hover:border-[#A85D38]/50"
+                        : "border-[#E2D9CA] bg-white hover:border-[#244538]/40"
+                    }`}
                   >
                     <div className="flex w-full flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-1.5">
-                        {stint.doctors.map((docId) => {
-                          const style = getDoctorBadgeStyle(docId);
-                          const doc = doctorMap.get(docId);
-                          return (
-                            <span
-                              key={docId}
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.pill}`}
-                            >
-                              {doc?.name ?? style.fullName}
-                            </span>
-                          );
-                        })}
+                        {isPendingSchedule ? (
+                          <span className="inline-flex items-center rounded-full bg-[#FBF0E8] px-2.5 py-0.5 text-xs font-semibold text-[#A85D38]">
+                            排班確認中
+                          </span>
+                        ) : (
+                          stint.doctors.map((docId) => {
+                            const style = getDoctorBadgeStyle(docId);
+                            const doc = doctorMap.get(docId);
+                            return (
+                              <span
+                                key={docId}
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.pill}`}
+                              >
+                                {doc?.name ?? style.fullName}
+                              </span>
+                            );
+                          })
+                        )}
                       </div>
-                      {isActiveRange ? (
+                      {isPendingSchedule ? (
+                        <span className="text-xs font-medium text-[#8A6D53]">
+                          預計返台檔期
+                        </span>
+                      ) : isActiveRange ? (
                         <span className="rounded-full bg-[#E9F1ED] px-2 py-0.5 text-[11px] font-semibold text-[#244538]">
                           本週看診中
                         </span>
@@ -386,7 +402,10 @@ export default function ScheduleSection({
                         ` — ${formatShortDate(stint.endDate)}`}
                     </div>
                     <p className="mt-1 text-xs text-[#6B756F]">
-                      點擊查看每日早／午／晚診醫師排班 →
+                      {isPendingSchedule
+                        ? stint.label?.trim() ||
+                          "詳細早／午／晚診班表將於確認後公告"
+                        : "點擊查看每日早／午／晚診醫師排班 →"}
                     </p>
                   </button>
                 );

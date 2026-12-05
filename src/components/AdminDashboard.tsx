@@ -807,6 +807,30 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                           </div>
                         </div>
 
+                        <div className="mt-3">
+                          <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
+                            檔期備註（選填・尚未排定班表時將顯示於首頁卡片）
+                          </label>
+                          <input
+                            type="text"
+                            value={period.label ?? ""}
+                            placeholder="例如：預計 1 月初確認排班後公告詳細診表"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              updateConfig((prev) => ({
+                                ...prev,
+                                returnPeriods: prev.returnPeriods.map((p) =>
+                                  p.id === period.id
+                                    ? { ...p, label: nextVal }
+                                    : p,
+                                ),
+                              }));
+                            }}
+                            className="w-full rounded-xl border border-[#CFC7B9] bg-white px-3.5 py-2 text-xs text-[#1F2723] outline-none focus:border-[#244538]"
+                          />
+                        </div>
+
                         <p className="mt-2.5 text-xs text-[#5F6A64]">
                           看診範圍：
                           <strong className="text-[#1F2723]">
