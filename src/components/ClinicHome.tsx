@@ -194,7 +194,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4E5953] sm:text-lg">
-              惠生中醫診所由<strong>林胡弘醫師</strong>與<strong>余佳學醫師</strong>每月定期返台親診。無掛號名額上限，採全預約優先看診制（現場掛號排於預約號碼之後），讓每位前來的朋友都能安心節省候診時間。
+              惠生中醫診所由<strong>林胡弘醫師</strong>與<strong>余佳學醫師</strong>每月定期返台親診。無掛號名額上限，採預約優先制（現場掛號排於預約號碼之後），讓每位前來的朋友都能安心節省候診時間。
             </p>
 
             {/* Primary Prominent One-Click Action Buttons */}
@@ -320,7 +320,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#FBF0E8] px-3.5 py-2.5 text-xs font-medium text-[#8A4725]">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                無名額上限・採全預約制，現場號排於預約號之後
+                無名額上限・採預約優先制，現場號排於預約號之後
               </div>
             </div>
           </div>
@@ -417,7 +417,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                   掛號與看診規則說明
                 </h3>
                 <span className="rounded-full bg-[#244538] px-3 py-1 text-xs font-semibold text-white">
-                  全預約制・無名額上限
+                  預約優先制・無名額上限
                 </span>
               </div>
 
@@ -427,7 +427,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
                     1
                   </span>
                   <span>
-                    本診所採<strong className="text-[#1F2723]">全預約制</strong>
+                    本診所採<strong className="text-[#1F2723]">預約優先制</strong>
                     （無名額上限），<strong className="text-[#1F2723]">現場掛號號碼統一排在預約號碼之後</strong>。
                   </span>
                 </li>
