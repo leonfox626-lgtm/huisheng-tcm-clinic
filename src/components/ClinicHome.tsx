@@ -109,13 +109,13 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
           role="alert"
           className={`relative z-50 border-b border-black/10 ${announcementTone}`}
         >
-          <div className="mx-auto flex max-w-[1440px] items-start gap-3 px-4 py-3 sm:items-center sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-3 sm:items-center sm:px-6">
             {config.announcement.severity === "info" ? (
               <Info className="mt-0.5 h-5 w-5 shrink-0 sm:mt-0" />
             ) : (
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 sm:mt-0" />
             )}
-            <div className="text-sm leading-relaxed sm:text-base">
+            <div className="text-xs leading-relaxed sm:text-sm">
               {config.announcement.title && (
                 <strong className="mr-2 font-bold">
                   {config.announcement.title}
@@ -129,7 +129,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* Header Navigation */}
       <header className="sticky top-0 z-40 border-b border-[#E6DFD3]/80 bg-[#FAF7F2]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#" className="flex items-center gap-3">
             <Image
               src="/huisheng-logo.png"
@@ -149,7 +149,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             </div>
           </a>
 
-          <nav className="hidden items-center gap-7 text-base font-medium text-[#4E5953] md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-[#4E5953] md:flex">
             <a href="#schedule" className="transition hover:text-[#244538]">
               返台看診檔期
             </a>
@@ -180,7 +180,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* 2. Hero Section + Prominent One-Click Action Buttons */}
       <section className="bg-herbal-paper relative overflow-hidden border-b border-[#E6DFD3]">
-        <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:items-center lg:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:items-center lg:py-20">
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D7CEBF] bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#244538] shadow-2xs">
               <Sparkles className="h-3.5 w-3.5 text-[#A85D38]" />
@@ -340,7 +340,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
         id="booking"
         className="scroll-mt-24 border-y border-[#E6DFD3] bg-[#F4EFE6]/70 py-14 sm:py-20"
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D9CFC0] bg-white px-3.5 py-1 text-xs font-medium text-[#244538]">
               <Clock className="h-3.5 w-3.5" />
@@ -502,7 +502,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* 5. Physicians Section */}
       <section id="doctors" className="scroll-mt-24 py-14 sm:py-20">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D9CFC0] bg-white px-3.5 py-1 text-xs font-medium text-[#244538]">
               <Stethoscope className="h-3.5 w-3.5" />
@@ -632,7 +632,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
         id="location"
         className="scroll-mt-24 border-t border-[#E6DFD3] bg-[#F4EFE6]/70 py-14 sm:py-20"
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D9CFC0] bg-white px-3.5 py-1 text-xs font-medium text-[#244538]">
               <MapPin className="h-3.5 w-3.5" />
@@ -763,7 +763,7 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* Footer */}
       <footer className="border-t border-[#E6DFD3] bg-[#1F2723] py-10 text-[#D7DDD9]">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-start gap-4">
             <div className="shrink-0 rounded-2xl bg-[#FAF7F2] px-2.5 py-2 shadow-xs">
               <Image

@@ -21,22 +21,6 @@
   --font-serif: var(--font-noto-serif), "Noto Serif TC", "Songti TC", serif;
 }
 
-html {
-  font-size: 16px;
-}
-
-@media (min-width: 1024px) {
-  html {
-    font-size: 18px;
-  }
-}
-
-@media (min-width: 1440px) {
-  html {
-    font-size: 19px;
-  }
-}
-
 body {
   background-color: var(--bg-ivory);
   color: var(--ink-primary);

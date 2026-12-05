@@ -227,7 +227,7 @@ export default function ScheduleSection({
 
   return (
     <section id="schedule" className="scroll-mt-24 py-14 sm:py-20">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* Section Heading */}
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
