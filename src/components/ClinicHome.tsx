@@ -129,18 +129,18 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
 
       {/* Header Navigation */}
       <header className="sticky top-0 z-40 border-b border-[#E6DFD3]/80 bg-[#FAF7F2]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="#" className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-3 sm:px-6 sm:py-3.5">
+          <a href="#" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Image
               src="/huisheng-logo.png"
               alt="惠生中醫診所經典標誌"
               width={48}
               height={59}
               priority
-              className="h-11 w-auto shrink-0 object-contain sm:h-12"
+              className="h-10 w-auto shrink-0 object-contain sm:h-12"
             />
-            <div>
-              <div className="font-serif-tc text-lg font-bold tracking-wider text-[#1F2723] sm:text-xl">
+            <div className="min-w-0">
+              <div className="font-serif-tc whitespace-nowrap text-base font-bold tracking-wider text-[#1F2723] sm:text-xl">
                 {config.contact.clinicName}
               </div>
               <div className="hidden text-[11px] tracking-wide text-[#66716B] sm:block">
@@ -164,14 +164,14 @@ export default function ClinicHome({ initialConfig }: ClinicHomeProps) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <a
               href={config.contact.bookingUrl || "#booking"}
               target={isExternalBooking ? "_blank" : undefined}
               rel={isExternalBooking ? "noopener noreferrer" : undefined}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#244538] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B] sm:text-sm"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#244538] px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1B352B] sm:px-4 sm:text-sm"
             >
-              <CalendarCheck className="h-4 w-4" />
+              <CalendarCheck className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               線上預約掛號
             </a>
           </div>

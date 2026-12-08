@@ -26,16 +26,62 @@ export async function readServerClinicConfig(): Promise<{
   config: ClinicConfig;
   source: "github" | "local-file" | "tmp" | "bundled";
 }> {
-  // 1. Check ephemeral /tmp cache on serverless platforms
+  let tmpConfig: ClinicConfig | null = null;
   try {
     const tmpRaw = await fs.readFile(TMP_CONFIG_PATH, "utf-8");
     const parsed = JSON.parse(tmpRaw) as ClinicConfig;
-    return { config: normalizeClinicConfig(parsed), source: "tmp" };
+    tmpConfig = normalizeClinicConfig(parsed);
   } catch {
     // Not present
   }
 
-  // 2. Try reading local project file
+  // 1. Live GitHub persistence (single source of truth on Vercel across all devices & deploys)
+  const ghToken = process.env.GITHUB_TOKEN;
+  const ghRepo = process.env.GITHUB_REPO;
+  if (ghToken && ghRepo) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${ghRepo}/contents/src/data/clinic-config.json`;
+      const res = await fetch(apiUrl, {
+        headers: {
+          Authorization: `Bearer ${ghToken}`,
+          Accept: "application/vnd.github.raw+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const rawText = await res.text();
+        const parsed = JSON.parse(rawText) as ClinicConfig;
+        const ghConfig = normalizeClinicConfig(parsed);
+        if (
+          tmpConfig &&
+          Date.parse(tmpConfig.updatedAt || "0") >
+            Date.parse(ghConfig.updatedAt || "0")
+        ) {
+          return { config: tmpConfig, source: "tmp" };
+        }
+        try {
+          await fs.writeFile(
+            TMP_CONFIG_PATH,
+            JSON.stringify(ghConfig, null, 2) + "\n",
+            "utf-8",
+          );
+        } catch {
+          // ignore
+        }
+        return { config: ghConfig, source: "github" };
+      }
+    } catch {
+      // Fall through to tmp / local file
+    }
+  }
+
+  // 2. Ephemeral /tmp cache fallback
+  if (tmpConfig) {
+    return { config: tmpConfig, source: "tmp" };
+  }
+
+  // 3. Try reading local project file
   try {
     const fileRaw = await fs.readFile(REPO_CONFIG_PATH, "utf-8");
     const parsed = JSON.parse(fileRaw) as ClinicConfig;
@@ -96,7 +142,7 @@ export async function saveServerClinicConfig(
         return {
           ok: true,
           mode: "github",
-          message: "已同步更新至 GitHub，網站將自動重新部署並永久生效。",
+          message: "已永久儲存至雲端！所有手機與電腦訪客立即同步生效。",
           config: normalized,
         };
       }
