@@ -312,25 +312,62 @@ async function sendLineReply(
   });
 }
 
+let cachedToken: { token: string; expiresAt: number } | null = null;
+
+async function getLineAccessToken(): Promise<string> {
+  const staticToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
+  if (staticToken) return staticToken;
+
+  const now = Date.now();
+  if (cachedToken && cachedToken.expiresAt > now + 60_000) {
+    return cachedToken.token;
+  }
+
+  const channelId = process.env.LINE_CHANNEL_ID?.trim() || "";
+  const channelSecret = process.env.LINE_CHANNEL_SECRET?.trim() || "";
+  if (!channelId || !channelSecret) return "";
+
+  const res = await fetch("https://api.line.me/oauth2/v3/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: channelId,
+      client_secret: channelSecret,
+    }).toString(),
+    cache: "no-store",
+  });
+  if (!res.ok) return "";
+  const data = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!data.access_token) return "";
+
+  cachedToken = {
+    token: data.access_token,
+    expiresAt: now + (data.expires_in ?? 900) * 1000,
+  };
+  return data.access_token;
+}
+
 export async function GET() {
-  const configured = Boolean(
-    process.env.LINE_CHANNEL_SECRET && process.env.LINE_CHANNEL_ACCESS_TOKEN,
+  const hasSecret = Boolean(process.env.LINE_CHANNEL_SECRET?.trim());
+  const hasAuth = Boolean(
+    process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim() ||
+      process.env.LINE_CHANNEL_ID?.trim(),
   );
   return NextResponse.json({
     ok: true,
     service: "huisheng-line-webhook",
-    configured,
+    configured: hasSecret && hasAuth,
   });
 }
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
   const channelSecret = process.env.LINE_CHANNEL_SECRET?.trim() || "";
-  const accessToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim() || "";
 
-  if (!channelSecret || !accessToken) {
+  if (!channelSecret) {
     return NextResponse.json(
-      { ok: false, error: "LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN not configured" },
+      { ok: false, error: "LINE_CHANNEL_SECRET not configured" },
       { status: 503 },
     );
   }
@@ -350,6 +387,14 @@ export async function POST(request: Request) {
   const events = Array.isArray(payload.events) ? payload.events : [];
   if (events.length === 0) {
     return NextResponse.json({ ok: true });
+  }
+
+  const accessToken = await getLineAccessToken();
+  if (!accessToken) {
+    return NextResponse.json(
+      { ok: false, error: "Failed to acquire LINE access token" },
+      { status: 503 },
+    );
   }
 
   const { config } = await readServerClinicConfig();
