@@ -20,6 +20,7 @@ import {
 } from "@/types/clinic";
 
 const SITE_URL = "https://huisheng-tcm-clinic.vercel.app";
+const WELCOME_POSTER_URL = `${SITE_URL}/huisheng-website-qr-poster.png`;
 
 interface LineWebhookEvent {
   type?: string;
@@ -350,7 +351,22 @@ async function sendLineReply(
   replyToken: string,
   text: string,
   accessToken: string,
+  options?: { leadingImageUrl?: string },
 ): Promise<void> {
+  const messages: Record<string, unknown>[] = [];
+  if (options?.leadingImageUrl) {
+    messages.push({
+      type: "image",
+      originalContentUrl: options.leadingImageUrl,
+      previewImageUrl: options.leadingImageUrl,
+    });
+  }
+  messages.push({
+    type: "text",
+    text,
+    quickReply: buildQuickReplyItems(),
+  });
+
   await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
     headers: {
@@ -359,13 +375,7 @@ async function sendLineReply(
     },
     body: JSON.stringify({
       replyToken,
-      messages: [
-        {
-          type: "text",
-          text,
-          quickReply: buildQuickReplyItems(),
-        },
-      ],
+      messages,
     }),
   });
 }
@@ -458,6 +468,7 @@ export async function POST(request: Request) {
             ev.replyToken,
             buildWelcomeReply(config),
             accessToken,
+            { leadingImageUrl: WELCOME_POSTER_URL },
           );
         } else if (
           ev.type === "message" &&
