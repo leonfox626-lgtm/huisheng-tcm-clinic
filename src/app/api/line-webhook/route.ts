@@ -6,14 +6,28 @@ import {
   getTodayTaipeiString,
   parseDateParts,
 } from "@/lib/date-utils";
+import { getLineAccessToken } from "@/lib/line-api";
+import {
+  recordLineActivities,
+  type LineUserActivityUpdate,
+} from "@/lib/line-audience";
 import { isDateInReturnPeriods } from "@/lib/normalize-config";
-import { SESSION_TIMES, type ClinicConfig, type DoctorId, type ScheduleDay } from "@/types/clinic";
+import {
+  SESSION_TIMES,
+  type ClinicConfig,
+  type DoctorId,
+  type ScheduleDay,
+} from "@/types/clinic";
 
 const SITE_URL = "https://huisheng-tcm-clinic.vercel.app";
 
 interface LineWebhookEvent {
   type?: string;
   replyToken?: string;
+  source?: {
+    type?: string;
+    userId?: string;
+  };
   message?: {
     type?: string;
     text?: string;
@@ -93,7 +107,6 @@ function buildScheduleReply(config: ClinicConfig, queryText: string): string {
       : "狀態：目前休診中（海外期間）",
   );
 
-  // Today & tomorrow exact slots when currently in a return period
   if (isOpenNow) {
     const schedMap = new Map(config.schedules.map((s) => [s.date, s]));
     const todaySched = schedMap.get(todayStr);
@@ -113,8 +126,9 @@ function buildScheduleReply(config: ClinicConfig, queryText: string): string {
     );
   }
 
-  // Upcoming return periods
-  const upcomingPeriods = config.returnPeriods.filter((p) => p.endDate >= todayStr);
+  const upcomingPeriods = config.returnPeriods.filter(
+    (p) => p.endDate >= todayStr,
+  );
   if (upcomingPeriods.length > 0) {
     lines.push("");
     lines.push("📅 近期返台檔期：");
@@ -132,7 +146,6 @@ function buildScheduleReply(config: ClinicConfig, queryText: string): string {
     }
   }
 
-  // Next 6 upcoming open days
   const upcomingDays = config.schedules
     .filter((s) => s.date >= todayStr)
     .map((s) => formatDayLine(s, filterDoc))
@@ -236,6 +249,7 @@ function buildWelcomeReply(config: ClinicConfig): string {
     "• 輸入「預約」→ 線上掛號連結與過號規則",
     "• 輸入「停車」→ 診所地圖與鄰近停車場",
     "• 輸入「醫師」→ 兩位醫師學經歷與主治專長",
+    "• 輸入「訂閱通知」→ 優先接收下次返台開診通知",
     "",
     `🌐 官方網站：${SITE_URL}`,
   ].join("\n");
@@ -260,13 +274,55 @@ function buildQuickReplyItems() {
         type: "action",
         action: { type: "message", label: "👨‍⚕️ 醫師專長", text: "醫師" },
       },
+      {
+        type: "action",
+        action: {
+          type: "message",
+          label: "🔔 訂閱開診通知",
+          text: "訂閱開診通知",
+        },
+      },
     ],
   };
 }
 
+function isSubscribeCommand(text: string): boolean {
+  return /^(訂閱|訂閱通知|訂閱開診通知|開診通知|開啟通知|接收通知|我要通知)$/.test(
+    text.trim(),
+  );
+}
+
+function isUnsubscribeCommand(text: string): boolean {
+  return /^(退訂|取消通知|取消訂閱|關閉通知|不要通知)$/.test(text.trim());
+}
+
 function routeUserMessage(config: ClinicConfig, rawText: string): string {
   const text = rawText.trim();
-  if (/診表|排班|看診|門診|休診|返台|幾點|時間|今天|明天|本週|本周|林醫師|余醫師|林胡弘|余佳學|開診/.test(text)) {
+
+  if (isSubscribeCommand(text)) {
+    return [
+      "✅ 已為您開啟【惠生中醫返台開診通知】！",
+      "",
+      "每當林胡弘院長與余佳學醫師確定下一波返台看診檔期時，我們會優先發送通知給您。",
+      "（日後若不想收到通知，隨時輸入「取消通知」即可關閉。）",
+      "",
+      `🌐 查看目前診表：${SITE_URL}/#schedule`,
+    ].join("\n");
+  }
+
+  if (isUnsubscribeCommand(text)) {
+    return [
+      "🔕 已為您關閉開診推播通知。",
+      "",
+      "您平時仍可隨時點選下方選單免費查詢最新門診表；日後若想重新接收通知，只要輸入「訂閱通知」即可。",
+    ].join("\n");
+  }
+
+  if (
+    /診表|排班|看診|門診|休診|返台|幾點|時間|今天|明天|本週|本周|林醫師|余醫師|林胡弘|余佳學|開診/.test(
+      text,
+    )
+  ) {
     return buildScheduleReply(config, text);
   }
   if (/預約|掛號|過號|現場|初診|報到/.test(text)) {
@@ -275,7 +331,9 @@ function routeUserMessage(config: ClinicConfig, rawText: string): string {
   if (/停車|地址|怎麼去|在哪|地圖|導航|交通|電話|聯絡/.test(text)) {
     return buildLocationReply(config);
   }
-  if (/醫師|醫生|專長|主治|學經歷|感冒|失眠|婦科|男科|減重|過敏|腸胃/.test(text)) {
+  if (
+    /醫師|醫生|專長|主治|學經歷|感冒|失眠|婦科|男科|減重|過敏|腸胃/.test(text)
+  ) {
     return buildDoctorsReply(config);
   }
   return [
@@ -312,42 +370,6 @@ async function sendLineReply(
   });
 }
 
-let cachedToken: { token: string; expiresAt: number } | null = null;
-
-async function getLineAccessToken(): Promise<string> {
-  const staticToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
-  if (staticToken) return staticToken;
-
-  const now = Date.now();
-  if (cachedToken && cachedToken.expiresAt > now + 60_000) {
-    return cachedToken.token;
-  }
-
-  const channelId = process.env.LINE_CHANNEL_ID?.trim() || "";
-  const channelSecret = process.env.LINE_CHANNEL_SECRET?.trim() || "";
-  if (!channelId || !channelSecret) return "";
-
-  const res = await fetch("https://api.line.me/oauth2/v3/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "client_credentials",
-      client_id: channelId,
-      client_secret: channelSecret,
-    }).toString(),
-    cache: "no-store",
-  });
-  if (!res.ok) return "";
-  const data = (await res.json()) as { access_token?: string; expires_in?: number };
-  if (!data.access_token) return "";
-
-  cachedToken = {
-    token: data.access_token,
-    expiresAt: now + (data.expires_in ?? 900) * 1000,
-  };
-  return data.access_token;
-}
-
 export async function GET() {
   const hasSecret = Boolean(process.env.LINE_CHANNEL_SECRET?.trim());
   const hasAuth = Boolean(
@@ -374,14 +396,20 @@ export async function POST(request: Request) {
 
   const signature = request.headers.get("x-line-signature");
   if (!verifyLineSignature(rawBody, signature, channelSecret)) {
-    return NextResponse.json({ ok: false, error: "Invalid signature" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid signature" },
+      { status: 401 },
+    );
   }
 
   let payload: LineWebhookPayload = {};
   try {
     payload = JSON.parse(rawBody) as LineWebhookPayload;
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid JSON" },
+      { status: 400 },
+    );
   }
 
   const events = Array.isArray(payload.events) ? payload.events : [];
@@ -398,18 +426,53 @@ export async function POST(request: Request) {
   }
 
   const { config } = await readServerClinicConfig();
+  const activityUpdates: LineUserActivityUpdate[] = [];
 
-  await Promise.all(
-    events.map(async (ev) => {
-      if (!ev.replyToken) return;
-      if (ev.type === "follow") {
-        await sendLineReply(ev.replyToken, buildWelcomeReply(config), accessToken);
-      } else if (ev.type === "message" && ev.message?.type === "text" && ev.message.text) {
-        const replyText = routeUserMessage(config, ev.message.text);
-        await sendLineReply(ev.replyToken, replyText, accessToken);
+  for (const ev of events) {
+    const uid = ev.source?.userId?.trim();
+    if (!uid) continue;
+
+    if (ev.type === "unfollow") {
+      activityUpdates.push({ userId: uid, type: "unfollow" });
+    } else if (ev.type === "follow") {
+      activityUpdates.push({ userId: uid, type: "follow" });
+    } else if (ev.type === "message") {
+      const text = ev.message?.type === "text" ? ev.message.text?.trim() || "" : "";
+      if (text && isSubscribeCommand(text)) {
+        activityUpdates.push({ userId: uid, type: "subscribe" });
+      } else if (text && isUnsubscribeCommand(text)) {
+        activityUpdates.push({ userId: uid, type: "unsubscribe" });
+      } else {
+        // Also records stickers, images, and any Rich Menu message taps!
+        activityUpdates.push({ userId: uid, type: "interact" });
       }
+    }
+  }
+
+  await Promise.all([
+    Promise.all(
+      events.map(async (ev) => {
+        if (!ev.replyToken) return;
+        if (ev.type === "follow") {
+          await sendLineReply(
+            ev.replyToken,
+            buildWelcomeReply(config),
+            accessToken,
+          );
+        } else if (
+          ev.type === "message" &&
+          ev.message?.type === "text" &&
+          ev.message.text
+        ) {
+          const replyText = routeUserMessage(config, ev.message.text);
+          await sendLineReply(ev.replyToken, replyText, accessToken);
+        }
+      }),
+    ),
+    recordLineActivities(activityUpdates).catch(() => {
+      // Never fail webhook reply because of tracking storage
     }),
-  );
+  ]);
 
   return NextResponse.json({ ok: true });
 }

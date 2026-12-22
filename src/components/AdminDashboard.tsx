@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  Bell,
   Calendar as CalendarIcon,
   CalendarRange,
   Check,
@@ -24,6 +25,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import LineAudiencePanel from "@/components/LineAudiencePanel";
 import {
   ADMIN_SESSION_KEY,
   clearLocalClinicConfig,
@@ -56,7 +58,7 @@ interface AdminDashboardProps {
   defaultConfig: ClinicConfig;
 }
 
-type AdminTab = "announcement" | "schedule" | "contact" | "sync";
+type AdminTab = "announcement" | "schedule" | "contact" | "sync" | "line";
 
 const EMPTY_SLOTS: SlotAssignments = {
   morning: null,
@@ -635,6 +637,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
             { id: "announcement" as const, label: "2. 休診公告", icon: AlertTriangle },
             { id: "contact" as const, label: "3. 連結與地址", icon: MapPin },
             { id: "sync" as const, label: "4. 同步與備份", icon: Database },
+            { id: "line" as const, label: "5. LINE 推播", icon: Bell },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -1672,6 +1675,14 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
               </button>
             </div>
           </div>
+        )}
+        {/* TAB 5: LINE Active Audience & Precision Broadcast */}
+        {activeTab === "line" && (
+          <LineAudiencePanel
+            authedPin={authedPin}
+            config={config}
+            showToast={showToast}
+          />
         )}
       </main>
 
