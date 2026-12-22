@@ -20,6 +20,8 @@ interface LegacyScheduleItem {
 
 const OFFICIAL_BOOKING_URL =
   "https://webreg.timing-pharmacy.com/MobileGO.aspx?code=3812041583";
+const OFFICIAL_LINE_URL = "https://line.me/R/ti/p/@356roshr";
+const OFFICIAL_LINE_ID = "@356roshr";
 const OFFICIAL_PHONE = "03-5250905";
 const OFFICIAL_ADDRESS = "新竹市北區北新街125號";
 
@@ -255,11 +257,18 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
   const announcement = raw.announcement
     ? {
         ...raw.announcement,
-        message: raw.announcement.message
-          .replace(/，或加入官方\s*LINE\s*@\S+\s*接收最新通知/g, "，或留意本網站最新開診公告")
-          .replace(/請留意官方\s*LINE\s*@\S+\s*後續通知/g, "請留意本網站後續公告"),
+        message: raw.announcement.message.replace(/@666tglnf/g, OFFICIAL_LINE_ID),
       }
     : raw.announcement;
+
+  const rawLineUrl = raw.contact?.lineUrl?.trim() || "";
+  const rawLineId = raw.contact?.lineIdLabel?.trim() || "";
+  const hasLegacyLine =
+    !rawLineUrl ||
+    rawLineUrl === "#line-official" ||
+    rawLineUrl.includes("666tglnf") ||
+    rawLineId.includes("666tglnf") ||
+    rawLineId.includes("@huisheng-tcm");
 
   const contact = raw.contact
     ? {
@@ -268,8 +277,8 @@ export function normalizeClinicConfigData(raw: ClinicConfig): ClinicConfig {
           !raw.contact.bookingUrl || raw.contact.bookingUrl === "#booking"
             ? OFFICIAL_BOOKING_URL
             : raw.contact.bookingUrl,
-        lineUrl: "",
-        lineIdLabel: "",
+        lineUrl: hasLegacyLine ? OFFICIAL_LINE_URL : rawLineUrl,
+        lineIdLabel: hasLegacyLine ? OFFICIAL_LINE_ID : rawLineId || OFFICIAL_LINE_ID,
         phone:
           !raw.contact.phone || raw.contact.phone === "03-521-8888"
             ? OFFICIAL_PHONE

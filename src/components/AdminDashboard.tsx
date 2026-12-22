@@ -1330,7 +1330,7 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
           <div className="space-y-5">
             <div className="rounded-3xl border border-[#E6DFD3] bg-white p-5 shadow-xs sm:p-6">
               <h2 className="font-serif-tc text-lg font-bold text-[#1F2723]">
-                預約網址、電話與地址
+                預約網址、官方 LINE、電話與地址
               </h2>
 
               <div className="mt-4 space-y-4">
@@ -1350,6 +1350,46 @@ export default function AdminDashboard({ defaultConfig }: AdminDashboardProps) {
                     placeholder="https://..."
                     className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
                   />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
+                      官方 LINE 加入連結
+                    </label>
+                    <input
+                      type="text"
+                      value={config.contact.lineUrl ?? ""}
+                      onChange={(e) =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          contact: { ...prev.contact, lineUrl: e.target.value },
+                        }))
+                      }
+                      placeholder="https://line.me/R/ti/p/@356roshr"
+                      className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#4E5953]">
+                      官方 LINE ID 顯示文字
+                    </label>
+                    <input
+                      type="text"
+                      value={config.contact.lineIdLabel ?? ""}
+                      onChange={(e) =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          contact: {
+                            ...prev.contact,
+                            lineIdLabel: e.target.value,
+                          },
+                        }))
+                      }
+                      placeholder="@356roshr"
+                      className="w-full rounded-xl border border-[#DDD5C7] bg-[#FAF7F2] px-3.5 py-2.5 text-sm outline-none focus:border-[#244538] focus:bg-white"
+                    />
+                  </div>
                 </div>
 
                 <div>
