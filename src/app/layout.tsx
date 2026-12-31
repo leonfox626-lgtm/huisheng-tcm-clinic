@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const notoSansTC = Noto_Sans_TC({
@@ -21,10 +22,60 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "惠生中醫診所｜新竹市北區・林胡弘醫師・余佳學醫師返台門診資訊",
-  description:
-    "惠生中醫診所官方網站。查詢林胡弘醫師與余佳學醫師最新返台看診檔期、早午晚診時刻、現場與預約掛號規則、即時休診公告與新竹市北區交通停車資訊。",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   applicationName: "惠生中醫",
+  keywords: [
+    "惠生中醫診所",
+    "惠生中醫",
+    "新竹中醫",
+    "新竹市北區中醫",
+    "北新街中醫",
+    "林胡弘醫師",
+    "余佳學醫師",
+    "惠生中醫門診表",
+    "惠生中醫線上掛號",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "zh_TW",
+    url: SITE_URL,
+    siteName: "惠生中醫診所",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "惠生中醫診所",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/icon-512.png"],
+  },
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
   appleWebApp: {
     capable: true,
     title: "惠生中醫",
