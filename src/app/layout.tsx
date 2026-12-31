@@ -73,9 +73,11 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ["/icon-512.png"],
   },
-  verification: process.env.GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  verification: {
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      "tOnKcSDlrmB89tfMXllvgLkpuzAiZpI1Yh26OIA010k",
+  },
   appleWebApp: {
     capable: true,
     title: "惠生中醫",
